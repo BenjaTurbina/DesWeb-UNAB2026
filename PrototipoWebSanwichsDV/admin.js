@@ -255,10 +255,29 @@
     ];
     const invoices = [0, -1, -2].flatMap((offset, dayIndex) => demoSales.slice(0, dayIndex === 0 ? 8 : dayIndex === 1 ? 6 : 4).map((sale, index) => ({
         ...sale, date: calendarDay(offset), id: `F-${String(184 - dayIndex * 8 + index).padStart(5, '0')}`,
+        orderId: `P-${String(184 - dayIndex * 8 + index).padStart(5, '0')}`,
+        receivedAt: `${calendarDay(offset)}T${sale.time}:00`,
+        customer: `Cliente de ejemplo ${index + 1}`,
+        phone: '+56 9 0000 0000',
+        deliveryMethod: index % 3 === 1 ? 'pickup' : 'delivery',
+        destination: index % 3 === 1 ? 'Sucursal Recoleta · Av. Recoleta 450' : `Calle Ejemplo ${100 + index}, Recoleta`,
+        cancellationReason: sale.state === 'Anulada' ? 'Compra anulada en los datos de ejemplo.' : '',
         // Precio histórico de la factura: editar el catálogo no altera las ventas emitidas.
         items: sale.items.map(([id, quantity]) => { const product = initialProducts.find(item => item.id === id); return { productId: id, name: product.name, image: product.image, quantity, unitPrice: product.price }; }),
         total: sale.items.reduce((sum, [id, quantity]) => sum + initialProducts.find(item => item.id === id).price * quantity, 0)
     })));
+    const roleNames = {
+        administrator: 'Administrador', cashier: 'Cajero virtual', dispatch: 'Encargado de despacho', owner: 'Dueño'
+    };
+    let users = [
+        { id: 1, name: 'Administración de ejemplo', email: 'administracion@example.test', role: 'administrator', active: true },
+        { id: 2, name: 'Caja de ejemplo', email: 'caja@example.test', role: 'cashier', active: true },
+        { id: 3, name: 'Despacho de ejemplo', email: 'despacho@example.test', role: 'dispatch', active: true },
+        { id: 4, name: 'Dueño de ejemplo', email: 'dueno@example.test', role: 'owner', active: false }
+    ];
+    let editingUserId = null;
+    let cancellationInvoiceId = null;
+    let dispatchInvoiceId = null;
 
     function icon(name) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -298,14 +317,21 @@
         $('invoiceRows').replaceChildren();
         if (!daily.length) {
             const row = element('tr'); const cell = element('td', 'empty-state', 'No hay facturas de ejemplo para esta fecha. Prueba hoy o uno de los dos días anteriores.');
-            cell.colSpan = 5; row.append(cell); $('invoiceRows').append(row);
+            cell.colSpan = 6; row.append(cell); $('invoiceRows').append(row);
         }
         daily.slice().reverse().forEach(invoice => {
             const row = element('tr');
             row.append(element('td', '', invoice.id), element('td', '', invoice.time), element('td', '', `${invoice.items.reduce((sum, item) => sum + item.quantity, 0)} unidades`), element('td', '', money(invoice.total)));
             const cell = element('td');
             cell.append(element('span', 'status status-' + (invoice.state === 'Pagada' ? 'paid' : invoice.state === 'Pendiente' ? 'pending' : 'cancelled'), invoice.state));
-            row.append(cell); $('invoiceRows').append(row);
+            const actions = element('td');
+            const cancel = element('button', 'button button-small ' + (invoice.state === 'Anulada' ? 'button-white' : 'button-danger'), invoice.state === 'Anulada' ? 'Ver motivo' : 'Anular compra');
+            cancel.type = 'button';
+            cancel.id = 'cancel-' + invoice.id;
+            cancel.setAttribute('aria-label', (invoice.state === 'Anulada' ? 'Ver motivo de ' : 'Anular compra de ') + invoice.id);
+            cancel.addEventListener('click', () => openCancellation(invoice));
+            actions.append(cancel);
+            row.append(cell, actions); $('invoiceRows').append(row);
         });
         const billedTotal = billed.reduce((sum, invoice) => sum + invoice.total, 0);
         $('invoiceTotals').textContent = `Facturado: ${money(billedTotal)} · Cobrado: ${money(revenue)} · Las anuladas se excluyen de los totales.`;
@@ -338,6 +364,140 @@
             const details = element('div'); details.append(element('strong', '', best.name), element('p', '', 'El favorito de tus clientes.'), element('span', 'best-count', `${best.quantity} unidades vendidas`));
             $('bestSeller').append(image, details);
         } else $('bestSeller').append(element('p', '', 'Aún no hay ventas pagadas en esta fecha.'));
+        renderDispatch();
+    }
+
+    function openCancellation(invoice) {
+        cancellationInvoiceId = invoice.id;
+        const cancelled = invoice.state === 'Anulada';
+        $('cancelPurchaseForm').reset();
+        $('cancellationReason').setCustomValidity('');
+        $('cancellationReason').readOnly = cancelled;
+        $('cancellationReason').value = invoice.cancellationReason;
+        $('confirmCancellation').hidden = cancelled;
+        $('cancellationTitle').textContent = cancelled ? 'Motivo de anulación' : 'Anular compra';
+        $('cancellationDescription').textContent = `${invoice.id} · Pedido ${invoice.orderId} · ${money(invoice.total)}. ` + (cancelled ? 'Esta compra ya fue anulada.' : 'Indica el motivo solicitado por el cliente para anular esta compra.');
+        $('cancellationDialog').showModal();
+    }
+
+    function renderDispatch() {
+        const selectedDate = $('reportDate').value || today;
+        const method = $('dispatchMethod').value;
+        const queue = invoices.filter(invoice => invoice.receivedAt.startsWith(selectedDate) && invoice.state === 'Pagada' && (!method || invoice.deliveryMethod === method))
+            .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt) || a.orderId.localeCompare(b.orderId));
+        $('dispatchCount').textContent = `${queue.length} ${queue.length === 1 ? 'pedido pagado' : 'pedidos pagados'}`;
+        $('dispatchDateLabel').textContent = 'Pedidos del ' + selectedDate.split('-').reverse().join('/');
+        $('dispatchEmpty').hidden = queue.length > 0;
+        $('dispatchList').replaceChildren();
+        queue.forEach((invoice, index) => {
+            const row = element('article', 'dispatch-row');
+            row.setAttribute('aria-label', 'Pedido ' + invoice.orderId);
+            const details = element('div');
+            details.append(element('h3', '', invoice.orderId + ' · ' + invoice.receivedAt.slice(11, 16)), element('p', '', invoice.customer));
+            const destination = element('div', 'dispatch-destination');
+            destination.append(element('span', 'status status-paid', invoice.deliveryMethod === 'delivery' ? 'Delivery · Pagado' : 'Retiro · Pagado'), element('p', '', invoice.destination));
+            const obtain = element('button', 'button button-white button-small', 'Obtener orden');
+            obtain.type = 'button';
+            obtain.id = 'dispatch-' + invoice.id;
+            obtain.setAttribute('aria-label', 'Obtener orden de ' + invoice.orderId);
+            obtain.addEventListener('click', () => openDispatch(invoice));
+            row.append(element('span', 'queue-position', String(index + 1)), details, destination, obtain);
+            $('dispatchList').append(row);
+        });
+    }
+
+    function openDispatch(invoice) {
+        if (invoice.state !== 'Pagada') return;
+        dispatchInvoiceId = invoice.id;
+        const sheet = $('dispatchSheet');
+        sheet.replaceChildren(element('h3', '', 'Pedido ' + invoice.orderId));
+        const details = element('dl');
+        for (const [label, value] of [
+            ['Recepción', invoice.receivedAt.slice(0, 10).split('-').reverse().join('/') + ' · ' + invoice.receivedAt.slice(11, 16)],
+            ['Documento', invoice.id], ['Cliente', invoice.customer], ['Contacto', invoice.phone],
+            ['Entrega', invoice.deliveryMethod === 'delivery' ? 'Delivery' : 'Retiro en local'],
+            ['Destino', invoice.destination], ['Pago', 'Confirmado']
+        ]) details.append(element('dt', '', label), element('dd', '', value));
+        const table = element('table');
+        const caption = element('caption', 'sr-only', 'Productos para preparar');
+        const head = element('thead');
+        const headings = element('tr');
+        ['Cantidad', 'Producto'].forEach(title => { const cell = element('th', '', title); cell.scope = 'col'; headings.append(cell); });
+        head.append(headings);
+        const body = element('tbody');
+        invoice.items.forEach(item => {
+            const row = element('tr');
+            row.append(element('td', '', String(item.quantity)), element('td', '', item.name));
+            body.append(row);
+        });
+        table.append(caption, head, body);
+        sheet.append(details, table, element('p', 'dialog-note', 'Preparar por orden de recepción. Documento de demostración para cocina y entrega.'));
+        $('dispatchDialog').showModal();
+    }
+
+    function activeAdministratorRemains(candidate) {
+        return users.some(user => {
+            const account = user.id === candidate.id ? candidate : user;
+            return account.active && account.role === 'administrator';
+        });
+    }
+
+    function renderUsers() {
+        const search = normalize($('userSearch').value.trim());
+        const role = $('userRoleFilter').value;
+        const matching = users.filter(user => (!role || user.role === role) && (!search || normalize(user.name + ' ' + user.email).includes(search)));
+        $('usersCount').textContent = `${users.length} usuarios`;
+        $('usersSummary').textContent = `${matching.length} de ${users.length} cuentas · ${users.filter(user => user.active).length} con acceso habilitado`;
+        $('usersEmpty').hidden = matching.length > 0;
+        $('userList').replaceChildren();
+        matching.forEach(user => {
+            const row = element('article', 'user-row');
+            const identity = element('div', 'user-identity');
+            const title = element('h4', '', user.name);
+            title.id = 'user-title-' + user.id;
+            row.setAttribute('aria-labelledby', title.id);
+            const badges = element('div', 'user-badges');
+            badges.append(element('span', 'small-pill', roleNames[user.role]), element('span', 'status ' + (user.active ? 'status-paid' : 'status-cancelled'), user.active ? 'Activo' : 'Inactivo'));
+            identity.append(title, element('p', '', user.email), badges);
+            const actions = element('div', 'user-actions');
+            const edit = element('button', 'button button-small button-white', 'Editar');
+            edit.type = 'button';
+            edit.setAttribute('aria-label', 'Editar usuario ' + user.name);
+            edit.addEventListener('click', () => {
+                resetUserForm(); editingUserId = user.id;
+                $('userName').value = user.name; $('userEmail').value = user.email;
+                $('userRole').value = user.role; $('userActive').checked = user.active;
+                $('userFormTitle').textContent = 'Editar usuario'; $('saveUser').textContent = 'Guardar cambios';
+                $('resetUserForm').textContent = 'Cancelar edición'; updateUserStateLabel();
+                $('userForm').scrollIntoView({ behavior: 'instant', block: 'start' });
+                $('userName').focus({ preventScroll: true });
+            });
+            const toggle = element('button', 'button button-small button-white', user.active ? 'Desactivar' : 'Activar');
+            toggle.type = 'button'; toggle.setAttribute('aria-label', (user.active ? 'Desactivar usuario ' : 'Activar usuario ') + user.name);
+            toggle.disabled = !activeAdministratorRemains({ ...user, active: !user.active });
+            if (toggle.disabled) toggle.title = 'Debe mantenerse al menos un administrador activo.';
+            toggle.addEventListener('click', () => {
+                if (!activeAdministratorRemains({ ...user, active: !user.active })) return;
+                user.active = !user.active;
+                if (editingUserId === user.id) { $('userActive').checked = user.active; updateUserStateLabel(); }
+                renderUsers();
+                $('userList').querySelector(`[aria-labelledby="user-title-${user.id}"] .user-actions button:last-child`)?.focus({ preventScroll: true });
+                showToast(user.active ? 'Acceso habilitado' : 'Acceso desactivado', `${user.name}: cambio aplicado a esta demostración.`);
+            });
+            actions.append(edit, toggle); row.append(identity, actions); $('userList').append(row);
+        });
+    }
+
+    function updateUserStateLabel() {
+        $('userActiveLabel').textContent = $('userActive').checked ? 'Acceso habilitado' : 'Acceso desactivado';
+    }
+
+    function resetUserForm() {
+        editingUserId = null; $('userForm').reset();
+        $('userFormTitle').textContent = 'Crear usuario'; $('saveUser').textContent = 'Crear usuario';
+        $('resetUserForm').textContent = 'Limpiar'; $('userFormError').hidden = true;
+        $('userName').setCustomValidity(''); $('userEmail').setCustomValidity('');
+        updateUserStateLabel();
     }
 
     function updateCatalogSummary() {
@@ -461,6 +621,65 @@
         updatePreview(); $('nuevoProducto').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('productName').focus({ preventScroll: true });
     }
 
+    document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => $(button.dataset.closeDialog).close()));
+    $('cancellationReason').addEventListener('input', () => $('cancellationReason').setCustomValidity(''));
+    $('cancelPurchaseForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const invoice = invoices.find(item => item.id === cancellationInvoiceId);
+        if (!invoice || invoice.state === 'Anulada') return;
+        const reason = $('cancellationReason').value.trim();
+        $('cancellationReason').setCustomValidity(reason.length < 5 || reason.length > 300 ? 'Indica un motivo de entre 5 y 300 caracteres.' : '');
+        if (!$('cancelPurchaseForm').reportValidity()) return;
+        invoice.state = 'Anulada'; invoice.cancellationReason = reason;
+        $('cancellationDialog').close(); renderReport();
+        showToast('Compra anulada', `${invoice.orderId}: resumen y cola de cocina actualizados en esta demostración.`);
+    });
+    $('cancellationDialog').addEventListener('close', () => $('cancel-' + cancellationInvoiceId)?.focus({ preventScroll: true }));
+    $('dispatchMethod').addEventListener('change', renderDispatch);
+    $('printDispatch').addEventListener('click', () => {
+        const invoice = invoices.find(item => item.id === dispatchInvoiceId);
+        if (!invoice || invoice.state !== 'Pagada') {
+            $('dispatchDialog').close(); renderDispatch();
+            showToast('Orden no disponible', 'Solo se pueden imprimir pedidos con pago confirmado.');
+            return;
+        }
+        document.body.classList.add('printing-dispatch');
+        try { window.print(); }
+        catch (_) { document.body.classList.remove('printing-dispatch'); showToast('No pudimos abrir la impresión', 'Vuelve a intentar desde la orden de despacho.'); }
+    });
+    window.addEventListener('afterprint', () => document.body.classList.remove('printing-dispatch'));
+    $('dispatchDialog').addEventListener('close', () => {
+        document.body.classList.remove('printing-dispatch');
+        $('dispatch-' + dispatchInvoiceId)?.focus({ preventScroll: true });
+    });
+    $('userSearch').addEventListener('input', renderUsers);
+    $('userRoleFilter').addEventListener('change', renderUsers);
+    $('userActive').addEventListener('change', updateUserStateLabel);
+    $('resetUserForm').addEventListener('click', resetUserForm);
+    $('userForm').addEventListener('input', event => {
+        if (typeof event.target.setCustomValidity === 'function') event.target.setCustomValidity('');
+        $('userFormError').hidden = true;
+    });
+    $('userForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const name = $('userName').value.trim();
+        const email = $('userEmail').value.trim().toLowerCase();
+        $('userName').setCustomValidity(name.length < 3 ? 'Escribe un nombre de al menos 3 caracteres.' : '');
+        $('userEmail').setCustomValidity(users.some(user => user.id !== editingUserId && user.email.toLowerCase() === email) ? 'Ya existe un usuario con ese correo.' : '');
+        if (!$('userForm').reportValidity()) return;
+        const candidate = { id: editingUserId ?? Math.max(0, ...users.map(user => user.id)) + 1, name, email, role: $('userRole').value, active: $('userActive').checked };
+        if (!activeAdministratorRemains(candidate)) {
+            $('userFormError').textContent = 'Debe mantenerse al menos un administrador con acceso habilitado.';
+            $('userFormError').hidden = false; $('userRole').focus(); return;
+        }
+        const editing = editingUserId !== null;
+        if (editing) users = users.map(user => user.id === editingUserId ? candidate : user);
+        else users.push(candidate);
+        $('userSearch').value = ''; $('userRoleFilter').value = '';
+        renderUsers(); resetUserForm();
+        showToast(editing ? 'Usuario actualizado' : 'Usuario creado', `${name}: cuenta de demostración. La conexión al servidor está pendiente.`);
+    });
+
     $('reportDate').value = today;
     $('reportDate').addEventListener('change', () => { if (!$('reportDate').value) $('reportDate').value = today; renderReport(); });
     $('todayButton').addEventListener('click', () => { $('reportDate').value = today; renderReport(); });
@@ -504,5 +723,5 @@
     document.querySelectorAll('.side-nav a').forEach(link => link.addEventListener('click', () => {
         document.querySelectorAll('.side-nav a').forEach(item => { item.classList.toggle('is-current', item === link); if (item === link) item.setAttribute('aria-current', 'location'); else item.removeAttribute('aria-current'); });
     }));
-    renderReport(); updateCatalogSummary(); renderCatalog(); updatePreview();
+    renderReport(); updateCatalogSummary(); renderCatalog(); updatePreview(); renderUsers(); updateUserStateLabel();
 })();

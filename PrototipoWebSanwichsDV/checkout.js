@@ -7,6 +7,7 @@
     const items = window.SandwichCart?.read() || [];
     let sessionConfirmed = false;
     let sessionRequest = 0;
+    let sessionUser = null;
     const branches = {
         recoleta: 'Av. Recoleta 450, Santiago. Lunes a sábado: 11:30–22:00 · Domingo: 12:00–20:00.',
         providencia: 'Av. Providencia 1240, Providencia. Lunes a domingo: 12:00–23:00.',
@@ -67,6 +68,8 @@
     function resetStatus() { $('checkoutStatus').hidden = true; }
 
     function renderSession(user) {
+        const accountChanged = sessionUser?.id !== user?.id;
+        sessionUser = user;
         sessionConfirmed = Boolean(user);
         document.querySelector('.checkout-account').classList.toggle('session-confirmed', sessionConfirmed);
         for (const id of ['checkoutDeliverySection', 'checkoutPaymentSection']) {
@@ -81,17 +84,37 @@
         $('checkoutAccountActions').hidden = sessionConfirmed;
         $('checkoutAccountStatus').textContent = user ? `Sesión iniciada: ${user.name}` : 'Identificación requerida';
         $('checkoutIdentityRequirement').textContent = user
-            ? 'Tu cuenta está identificada. Completa la entrega y el método de pago.'
+            ? 'Usaremos el nombre, correo y teléfono de tu cuenta. Solo elige cómo recibir tu pedido y el método de pago.'
             : 'Para comprar necesitas una cuenta e iniciar sesión. Así podemos identificar tu pedido.';
-        if (user) {
-            const fields = { contactName: 'name', contactEmail: 'email', contactPhone: 'phone', deliveryAddress: 'address', deliveryCommune: 'commune' };
-            for (const [id, key] of Object.entries(fields)) {
-                if (!$(id).value.trim() && typeof user[key] === 'string') {
-                    $(id).value = user[key];
-                    $(id).setCustomValidity('');
-                }
-            }
+        if (accountChanged) {
+            $('newDeliveryAddressFields').querySelectorAll('input, textarea').forEach(input => {
+                input.value = '';
+                input.setCustomValidity('');
+            });
+            $('accountAddressOption').checked = true;
         }
+        const savedAddress = hasAccountAddress();
+        $('accountAddressOption').disabled = !savedAddress;
+        $('accountAddressStreet').textContent = savedAddress
+            ? user.address.trim()
+            : user ? 'Tu cuenta todavía no tiene una dirección de entrega completa.' : 'Inicia sesión para ver tu dirección guardada.';
+        $('accountAddressLocation').textContent = savedAddress
+            ? [user.commune, user.province, user.region].map(value => value.trim()).join(', ')
+            : user ? 'Selecciona otra dirección para recibir este pedido.' : '';
+        if (user && !savedAddress) form.elements.deliveryAddressMode.value = 'custom';
+        updateAddress();
+    }
+
+    function hasAccountAddress() {
+        return ['address', 'commune', 'province', 'region'].every(key =>
+            typeof sessionUser?.[key] === 'string' && sessionUser[key].trim().length >= (key === 'address' ? 5 : 2));
+    }
+
+    function updateAddress() {
+        const custom = form.elements.deliveryAddressMode.value === 'custom';
+        $('newDeliveryAddressFields').hidden = !custom;
+        $('newDeliveryAddressFields').disabled = !custom || !sessionConfirmed || form.elements.deliveryMethod.value !== 'delivery';
+        resetStatus();
     }
 
     async function verifySession() {
@@ -101,7 +124,9 @@
         let user = null;
         try {
             // Contrato de integración: sesión confirmada por el backend, nunca por localStorage
-            // ni por el envío del formulario. Respuesta: { authenticated: true, user: { id, name, ... } }.
+            // ni por el envío del formulario. Respuesta: { authenticated: true,
+            // user: { id, name, email, phone, address, commune, province, region } }.
+            // La dirección alternativa solo pertenece al pedido; no modifica este perfil.
             const response = await fetch('/api/v1/session', {
                 credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal
             });
@@ -126,6 +151,7 @@
         $('pickupFields').disabled = !pickup;
         $('deliveryFields').hidden = pickup;
         $('deliveryFields').disabled = pickup;
+        updateAddress();
         $('checkoutShipping').textContent = pickup ? 'Sin costo' : 'Por confirmar';
         $('checkoutTotalLabel').textContent = pickup ? 'Total' : 'Total por confirmar';
         $('checkoutTotal').textContent = pickup ? money(subtotal) : '—';
@@ -143,6 +169,7 @@
     }
 
     form.querySelectorAll('[name="deliveryMethod"]').forEach(input => input.addEventListener('change', updateDelivery));
+    form.querySelectorAll('[name="deliveryAddressMode"]').forEach(input => input.addEventListener('change', updateAddress));
     form.querySelectorAll('[name="paymentMethod"]').forEach(input => input.addEventListener('change', updatePayment));
     $('pickupBranch').addEventListener('change', () => {
         $('pickupBranchInfo').textContent = branches[$('pickupBranch').value] || 'Selecciona una sucursal para ver su dirección y horario.';
@@ -155,17 +182,18 @@
             $('checkoutLogin').focus();
             return;
         }
-        const contactName = $('contactName');
-        contactName.setCustomValidity(contactName.value.trim().length < 2 ? 'Escribe tu nombre para identificar el pedido.' : '');
-        const phone = $('contactPhone');
-        const phoneDigits = phone.value.replace(/\D/g, '');
-        const validPhone = /^\+?[0-9 ()-]+$/.test(phone.value.trim()) && phoneDigits.length >= 8 && phoneDigits.length <= 15;
-        phone.setCustomValidity(validPhone ? '' : 'Escribe un teléfono de contacto válido.');
         const delivery = form.elements.deliveryMethod.value === 'delivery';
-        const address = $('deliveryAddress');
-        address.setCustomValidity(delivery && address.value.trim().length < 5 ? 'Escribe la calle y el número de tu dirección.' : '');
-        const commune = $('deliveryCommune');
-        commune.setCustomValidity(delivery && commune.value.trim().length < 2 ? 'Escribe la comuna de entrega.' : '');
+        const customAddress = delivery && form.elements.deliveryAddressMode.value === 'custom';
+        if (delivery && !customAddress && !hasAccountAddress()) return;
+        for (const [id, minLength, message] of [
+            ['deliveryAddress', 5, 'Escribe la calle y el número de tu dirección.'],
+            ['deliveryCommune', 2, 'Escribe la comuna de entrega.'],
+            ['deliveryProvince', 2, 'Escribe la provincia de entrega.'],
+            ['deliveryRegion', 2, 'Escribe la región de entrega.']
+        ]) {
+            const input = $(id);
+            input.setCustomValidity(customAddress && input.value.trim().length < minLength ? message : '');
+        }
         if (!form.reportValidity()) return;
         // Aún no existe una pasarela: no enviar datos ni simular un pago aprobado.
         $('checkoutStatus').textContent = 'Los datos del pedido están completos. El pago en línea aún no está disponible; no se ha realizado ningún cobro. Tu carrito se conserva.';

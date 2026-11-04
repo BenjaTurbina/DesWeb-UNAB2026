@@ -2,6 +2,14 @@
 
 Bienvenido al repositorio de **SandwichDV**, una aplicación web responsiva diseñada para la venta de sándwiches y wraps. Este proyecto es un prototipo Front-End construido para ofrecer una experiencia en dispositivos móviles y de escritorio.
 
+## Informe de backend · Módulo 1
+
+El [informe principal de contratos](documentacion/modulo-1-informe-principal.md) organiza la entrega: matriz de veinte operaciones, trazabilidad con el caso, entradas, salidas, reglas, acceso y ejemplos JSON por contrato. Desde ese documento se accede a los anexos de parámetros y respuestas.
+
+## Diagrama UML · Módulo 2
+
+El [UML editable](documentacion/modulo-2-uml.drawio) contiene las clases, servicios, contratos y cardinalidades aprobados. La [guía del diagrama](documentacion/modulo-2-diagrama-uml.md) describe sus nueve hojas y enlaza los cinco pasos y el resumen para Word.
+
 ## Tecnologías Utilizadas
 * **HTML5**: Estructura semántica.
 * **CSS3**: Estilos personalizados y variables de color.

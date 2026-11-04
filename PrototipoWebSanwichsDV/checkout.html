@@ -81,7 +81,7 @@
                             <legend class="visually-hidden">Forma de entrega</legend>
                             <label class="checkout-option">
                                 <input type="radio" name="deliveryMethod" value="delivery">
-                                <span><strong>Delivery</strong><small>En tu dirección</small></span>
+                                <span><strong>Delivery</strong><small>A domicilio</small></span>
                             </label>
                             <label class="checkout-option">
                                 <input type="radio" name="deliveryMethod" value="pickup" checked>
@@ -103,42 +103,52 @@
                         </fieldset>
                         <fieldset class="checkout-delivery-fields" id="deliveryFields" hidden disabled>
                             <legend class="visually-hidden">Dirección de delivery</legend>
-                            <div class="checkout-fields">
-                                <div class="checkout-field checkout-field-wide">
-                                    <label for="deliveryAddress">Calle y número</label>
-                                    <input id="deliveryAddress" name="deliveryAddress" autocomplete="address-line1" placeholder="Ej. Av. Recoleta 450" maxlength="160" required>
+                            <p class="checkout-description checkout-address-intro">Usa la dirección de tu cuenta o elige otra para este pedido.</p>
+                            <fieldset class="checkout-address-options">
+                                <legend class="visually-hidden">Elige la dirección de entrega</legend>
+                                <label class="checkout-option checkout-address-option">
+                                    <input type="radio" name="deliveryAddressMode" id="accountAddressOption" value="account" checked aria-describedby="accountAddressStreet accountAddressLocation">
+                                    <span>
+                                        <strong>Dirección de mi cuenta</strong>
+                                        <span class="checkout-address-street" id="accountAddressStreet">Inicia sesión para ver tu dirección guardada.</span>
+                                        <small id="accountAddressLocation"></small>
+                                    </span>
+                                </label>
+                                <label class="checkout-option checkout-address-option">
+                                    <input type="radio" name="deliveryAddressMode" value="custom" aria-controls="newDeliveryAddressFields">
+                                    <span><strong>Usar otra dirección</strong><small>Solo para este pedido. Tu dirección guardada se conserva.</small></span>
+                                </label>
+                            </fieldset>
+                            <fieldset class="checkout-new-address" id="newDeliveryAddressFields" hidden disabled>
+                                <legend>Nueva dirección de entrega</legend>
+                                <div class="checkout-fields">
+                                    <div class="checkout-field checkout-field-wide">
+                                        <label for="deliveryAddress">Calle y número</label>
+                                        <input id="deliveryAddress" name="deliveryAddress" autocomplete="address-line1" placeholder="Ej. Av. Recoleta 450" maxlength="160" required>
+                                    </div>
+                                    <div class="checkout-field">
+                                        <label for="deliveryApartment">Depto., casa u oficina <span class="fw-normal">(opcional)</span></label>
+                                        <input id="deliveryApartment" name="deliveryApartment" autocomplete="address-line2" placeholder="Ej. Depto. 302" maxlength="60">
+                                    </div>
+                                    <div class="checkout-field">
+                                        <label for="deliveryCommune">Comuna</label>
+                                        <input id="deliveryCommune" name="deliveryCommune" autocomplete="address-level3" placeholder="Ej. Recoleta" maxlength="80" required>
+                                    </div>
+                                    <div class="checkout-field">
+                                        <label for="deliveryProvince">Provincia</label>
+                                        <input id="deliveryProvince" name="deliveryProvince" autocomplete="address-level2" placeholder="Ej. Santiago" maxlength="80" required>
+                                    </div>
+                                    <div class="checkout-field">
+                                        <label for="deliveryRegion">Región</label>
+                                        <input id="deliveryRegion" name="deliveryRegion" autocomplete="address-level1" placeholder="Ej. Metropolitana de Santiago" maxlength="80" required>
+                                    </div>
+                                    <div class="checkout-field checkout-field-wide">
+                                        <label for="deliveryNotes">Indicaciones de entrega <span class="fw-normal">(opcional)</span></label>
+                                        <textarea id="deliveryNotes" name="deliveryNotes" rows="2" placeholder="Algo que debamos saber para encontrarte." maxlength="200"></textarea>
+                                    </div>
                                 </div>
-                                <div class="checkout-field">
-                                    <label for="deliveryApartment">Depto., casa u oficina <span class="fw-normal">(opcional)</span></label>
-                                    <input id="deliveryApartment" name="deliveryApartment" autocomplete="address-line2" placeholder="Ej. Depto. 302" maxlength="60">
-                                </div>
-                                <div class="checkout-field">
-                                    <label for="deliveryCommune">Comuna</label>
-                                    <input id="deliveryCommune" name="deliveryCommune" autocomplete="address-level3" placeholder="Ej. Recoleta" maxlength="80" required>
-                                </div>
-                                <div class="checkout-field checkout-field-wide">
-                                    <label for="deliveryNotes">Indicaciones de entrega <span class="fw-normal">(opcional)</span></label>
-                                    <textarea id="deliveryNotes" name="deliveryNotes" rows="2" placeholder="Algo que debamos saber para encontrarte." maxlength="200"></textarea>
-                                </div>
-                            </div>
+                            </fieldset>
                         </fieldset>
-                        <div class="checkout-contact">
-                            <h3>Datos de contacto</h3>
-                            <div class="checkout-fields">
-                                <div class="checkout-field checkout-field-wide">
-                                    <label for="contactName">Nombre y apellido</label>
-                                    <input id="contactName" name="contactName" autocomplete="name" minlength="2" maxlength="80" placeholder="Tu nombre y apellido" required>
-                                </div>
-                                <div class="checkout-field">
-                                    <label for="contactEmail">Correo electrónico</label>
-                                    <input id="contactEmail" name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="nombre@correo.cl" required>
-                                </div>
-                                <div class="checkout-field">
-                                    <label for="contactPhone">Teléfono</label>
-                                    <input id="contactPhone" name="contactPhone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+56 9 1234 5678" required>
-                                </div>
-                            </div>
-                        </div>
                     </fieldset>
 
                     <fieldset class="checkout-panel checkout-locked" id="checkoutPaymentSection" aria-labelledby="checkoutPaymentTitle" aria-describedby="checkoutIdentityRequirement" aria-disabled="true" disabled>
@@ -210,18 +220,18 @@
     </main>
     <footer class="checkout-footer"><div class="container"><span>SandwichDV · Hecho con sabor a Chile.</span><span>Tu pedido, a tu manera.</span></div></footer>
 
-<div class="modal fade auth-modal" id="perfilModal" tabindex="-1" aria-labelledby="perfilModalLabel" aria-hidden="true">
+        <div class="modal fade auth-modal" id="perfilModal" tabindex="-1" aria-labelledby="perfilModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header auth-header">
-                        <h3 class="modal-title " id="perfilModalLabel">Mi cuenta · SandwichDV</h3>
+                        <p class="modal-title" id="perfilModalLabel">Mi cuenta</p>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
                     <div class="modal-body">
                         <div class="auth-card" id="authCard" data-auth-view="login">
                             <section class="auth-form-panel auth-login" aria-labelledby="auth-login-title">
-                                <form id="authLoginForm" method="post">
-                                    <h3 id="auth-login-title">Iniciar sesión</h3>
+                                <form id="authLoginForm">
+                                    <p id="auth-login-title">Iniciar sesión</p>
                                     <p class="auth-intro">Vuelve por tus favoritos.</p>
                                     <div class="auth-field"><label for="auth-login-email">Correo electrónico</label><input id="auth-login-email" name="auth-login-email" type="email" autocomplete="username" required ></div><div class="auth-field"><label for="auth-login-password">Contraseña</label><div class="auth-password"><input id="auth-login-password" name="auth-login-password" type="password" autocomplete="current-password" required ><button type="button" class="auth-reveal" data-auth-password="auth-login-password" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button></div></div>
                                     <label class="auth-remember"><input type="checkbox" id="authRemember"> Recordar mi correo</label>
@@ -235,6 +245,7 @@
                                     <h3 id="auth-register-title">Crear cuenta</h3>
                                     <p class="auth-intro">Completa tus datos para identificar tus pedidos.</p>
                                     <div class="auth-register-grid">
+
                                         <div class="auth-field"><label for="auth-register-run">RUN</label><input id="auth-register-run" name="auth-register-run" type="text" placeholder="12345678K" maxlength="12" autocomplete="off" required aria-describedby="auth-run-help"><small id="auth-run-help">Ingresa tu RUN con dígito verificador</small></div>
                                         <div class="auth-field"><label for="auth-register-birthdate">Fecha de nacimiento</label><input id="auth-register-birthdate" name="auth-register-birthdate" type="date" autocomplete="bday" required></div>
                                         <div class="auth-field auth-field-wide"><label for="auth-register-name">Nombre completo</label><input id="auth-register-name" name="auth-register-name" type="text" autocomplete="name" minlength="3" maxlength="100" required></div>
@@ -258,20 +269,20 @@
                                 <div class="auth-overlay">
                                     <div class="auth-overlay-panel auth-overlay-left" inert aria-hidden="true">
                                         <span class="auth-brand">SANDWICHDV</span>
-                                        <h3>¡Ya eres de la casa!</h3>
+                                        <h3>¿Ya tienes una cuenta?</h3>
                                         <p>Inicia sesión y continúa con tu próximo pedido.</p>
                                         <button type="button" class="auth-ghost" data-auth-view="login">Iniciar sesión</button>
                                     </div>
                                     <div class="auth-overlay-panel auth-overlay-right">
                                         <span class="auth-brand">SANDWICHDV</span>
-                                        <h3>¡Bienvenido!</h3>
+                                        <h3>¿Aun no tienes cuenta?</h3>
                                         <p>Crea tu cuenta para guardar tus favoritos y disfrutar de cada pedido.</p>
                                         <button type="button" class="auth-ghost" data-auth-view="register">Crear cuenta</button>
                                     </div>
                                 </div>
                             </aside>
                             <section class="auth-reset" hidden aria-labelledby="auth-reset-title">
-                                <form id="authResetForm" method="post">
+                                <form id="authResetForm">
                                     <h3 id="auth-reset-title">Recuperar contraseña</h3>
                                     <p class="auth-intro">Ingresa el correo asociado a tu cuenta.</p>
                                     <div class="auth-field"><label for="auth-reset-email">Correo electrónico</label><input id="auth-reset-email" name="auth-reset-email" type="email" autocomplete="email" required ></div>
@@ -285,5 +296,7 @@
                 </div>
             </div>
         </div>
+
+
 </body>
 </html>

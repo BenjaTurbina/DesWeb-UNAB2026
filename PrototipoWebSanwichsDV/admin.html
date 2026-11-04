@@ -25,6 +25,9 @@
         <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
         <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
         <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 11h18"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-3-5"/></symbol>
+        <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 5h11v12H3zM14 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+        <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></symbol>
     </svg>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <div class="admin-shell">
@@ -38,6 +41,8 @@
                 <a class="nav-item is-current" href="#resumen" aria-current="location"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Resumen</a>
                 <a class="nav-item" href="#productos"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Agregar<span id="navProductCount" class="nav-count">17</span></a>
                 <a class="nav-item" href="#facturas"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>Facturas del día</a>
+                <a class="nav-item" href="#despacho"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>Despacho y cocina</a>
+                <a class="nav-item" href="#usuarios"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Usuarios</a>
             </nav>
             <div class="sidebar-bottom">
                 <div class="sidebar-note"><span class="demo-dot"></span>Modo demostración<small>Un espacio para probar tu tienda.</small></div>
@@ -71,8 +76,18 @@
 
                 <section id="facturas" class="panel invoices-panel" aria-labelledby="invoicesTitle">
                     <div class="panel-heading"><div><h2 id="invoicesTitle">Facturas del día</h2><p class="section-description">Detalle de los documentos emitidos en la fecha seleccionada.</p></div><span class="small-pill" id="invoicesBadge">0 documentos</span></div>
-                    <div class="table-scroll"><table class="invoice-table"><caption class="sr-only">Facturas ficticias de la fecha seleccionada</caption><thead><tr><th scope="col">Factura</th><th scope="col">Hora</th><th scope="col">Productos</th><th scope="col">Total</th><th scope="col">Estado</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
+                    <div class="table-scroll"><table class="invoice-table"><caption class="sr-only">Facturas ficticias de la fecha seleccionada y acciones de compra</caption><thead><tr><th scope="col">Factura</th><th scope="col">Hora</th><th scope="col">Productos</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Compra</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
                     <div class="invoice-footer"><span id="invoiceTotals">Totales del día</span><span><span class="demo-dot"></span>Datos de ejemplo</span></div>
+                </section>
+
+                <section id="despacho" class="operations-section" aria-labelledby="dispatchTitle">
+                    <header class="section-header"><div><p class="eyebrow"></p><h2 id="dispatchTitle">Despacho y cocina</h2><p>Obtén la hoja de preparación y entrega.</p></div><span class="small-pill" id="dispatchCount">0 pedidos pagados</span></header>
+                    <div class="panel">
+                        <div class="operations-toolbar"><div><strong id="dispatchDateLabel">Pedidos del día</strong><p class="section-description">La fecha se comparte con el resumen. <a href="#resumen" class="text-button">Cambiar fecha</a></p></div><div class="field"><label for="dispatchMethod">Forma de entrega</label><select id="dispatchMethod"><option value="">Delivery y retiro</option><option value="delivery">Delivery</option><option value="pickup">Retiro en local</option></select></div></div>
+                        <div id="dispatchList" class="dispatch-list"></div>
+                        <p class="empty-state" id="dispatchEmpty" hidden>No hay pedidos pagados para esta fecha y forma de entrega.</p>
+                        <div class="catalog-footer"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Los pedidos pendientes de pago y las compras anuladas no pasan a cocina.</span></div>
+                    </div>
                 </section>
 
                 <section id="productos" class="products-section" aria-labelledby="productsTitle">
@@ -93,11 +108,46 @@
 
                     <div class="panel catalog-panel" id="catalogoAdmin"><div class="panel-heading"><div><h3>Tu catálogo</h3><p class="section-description" id="catalogSummary">17 productos para todos los gustos.</p></div><span class="small-pill" id="catalogResultCount">17 productos</span></div><div class="catalog-toolbar"><div class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="productSearch">Buscar por nombre o etiqueta</label><input id="productSearch" type="search" placeholder="Buscar por nombre o etiqueta…"></div><label class="sr-only" for="categoryFilter">Filtrar por categoría</label><select id="categoryFilter"><option value="">Todas las categorías</option><option>Sándwiches</option><option>Wraps</option><option>Bebidas</option></select><label class="sr-only" for="visibilityFilter">Filtrar por visibilidad</label><select id="visibilityFilter"><option value="">Todos</option><option value="active">Visibles</option><option value="inactive">Ocultos</option></select></div><div class="catalog-column-labels" aria-hidden="true"><span>PRODUCTO</span><span>PRECIO</span><span>VISIBILIDAD</span><span>EDITAR</span></div><div id="productList" class="product-list"></div><p id="catalogEmpty" class="empty-state" hidden>No encontramos productos con esos filtros. Prueba otra búsqueda.</p><div class="catalog-footer"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Activar o desactivar un producto solo cambia esta demostración.</span></div></div>
                 </section>
+                <section id="usuarios" class="operations-section" aria-labelledby="usersTitle">
+                    <header class="section-header"><div><p class="eyebrow"></p><h2 id="usersTitle">Usuarios del equipo</h2><p>Administra cuentas de trabajo, perfiles y estado de acceso.</p></div><span class="small-pill" id="usersCount">0 usuarios</span></header>
+                    <div class="users-layout">
+                        <form id="userForm" class="panel user-form">
+                            <div class="panel-heading"><div><h3 id="userFormTitle">Crear usuario</h3><p class="section-description">Define los datos y el perfil de la cuenta.</p></div><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></div>
+                            <div class="field"><label for="userName">Nombre completo</label><input id="userName" name="name" autocomplete="off" minlength="3" maxlength="100" placeholder="Ej. Nombre y apellido" required></div>
+                            <div class="field"><label for="userEmail">Correo electrónico</label><input id="userEmail" name="email" type="email" autocomplete="off" maxlength="254" placeholder="nombre@ejemplo.cl" required></div>
+                            <div class="field"><label for="userRole">Perfil de acceso</label><select id="userRole" name="role" required><option value="">Selecciona un perfil</option><option value="administrator">Administrador</option><option value="cashier">Cajero virtual</option><option value="dispatch">Encargado de despacho</option><option value="owner">Dueño</option></select><small>El perfil determina qué funciones podrá utilizar la cuenta.</small></div>
+                            <div class="field"><label for="userActive">Estado de acceso</label><div class="availability-control"><label class="switch"><input id="userActive" name="active" type="checkbox" role="switch" checked><span class="switch-track"></span></label><span id="userActiveLabel">Acceso habilitado</span></div></div>
+                            <p id="userFormError" class="field-error" role="alert" hidden></p>
+                            <div class="form-actions"><button class="button button-white" id="resetUserForm" type="button">Limpiar</button><button class="button button-primary" id="saveUser" type="submit">Crear usuario</button></div>
+                            <p class="panel-footnote">Las cuentas y los cambios de esta demostración se restablecen al recargar.</p>
+                        </form>
+                        <div class="panel users-directory">
+                            <div class="panel-heading"><div><h3>Cuentas del equipo</h3><p class="section-description" id="usersSummary">Busca una cuenta o filtra por perfil.</p></div></div>
+                            <div class="catalog-toolbar users-toolbar"><div class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="userSearch">Buscar usuario por nombre o correo</label><input id="userSearch" type="search" placeholder="Buscar nombre o correo…"></div><label class="sr-only" for="userRoleFilter">Filtrar usuarios por perfil</label><select id="userRoleFilter"><option value="">Todos los perfiles</option><option value="administrator">Administrador</option><option value="cashier">Cajero virtual</option><option value="dispatch">Encargado de despacho</option><option value="owner">Dueño</option></select></div>
+                            <div id="userList" class="user-list"></div>
+                            <p class="empty-state" id="usersEmpty" hidden>No encontramos usuarios con esos criterios.</p>
+                        </div>
+                    </div>
+                </section>
                 <footer class="page-footer"><span>SandwichDV <span>·</span> Hecho con sabor, administrado con orden.</span><span>Prototipo de administración</span></footer>
                 <noscript><p class="noscript-message">Activa JavaScript para usar los datos de ejemplo, la vista previa y los controles de este panel.</p></noscript>
             </div>
         </main>
     </div>
     <div class="toast" id="adminToast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="toast-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><strong id="toastTitle">Producto agregado con éxito</strong><p id="toastMessage">Guardado en esta demostración.</p></div><button type="button" class="icon-button" id="closeToast" aria-label="Cerrar confirmación"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <dialog id="cancellationDialog" class="admin-dialog" aria-labelledby="cancellationTitle" aria-describedby="cancellationDescription">
+        <form id="cancelPurchaseForm">
+            <div class="dialog-heading"><div><p class="eyebrow">GESTIÓN DE COMPRA</p><h2 id="cancellationTitle">Anular compra</h2></div><button class="icon-button dialog-close" type="button" data-close-dialog="cancellationDialog" aria-label="Cerrar anulación"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <p class="dialog-description" id="cancellationDescription"></p>
+            <div class="field"><label for="cancellationReason">Motivo de la anulación</label><textarea id="cancellationReason" name="reason" rows="4" minlength="5" maxlength="300" placeholder="Indica el motivo de la solicitud del cliente." required></textarea><small>Entre 5 y 300 caracteres. El motivo queda asociado a la compra.</small></div>
+            <p class="dialog-note">Cambio de demostración: no se procesa un reembolso.</p>
+            <div class="dialog-actions"><button class="button button-white" type="button" data-close-dialog="cancellationDialog">Cerrar</button><button class="button button-danger" type="submit" id="confirmCancellation">Confirmar anulación</button></div>
+        </form>
+    </dialog>
+    <dialog id="dispatchDialog" class="admin-dialog dispatch-dialog" aria-labelledby="dispatchDialogTitle">
+        <div class="dialog-heading"><div><p class="eyebrow">SANDWICHDV · COCINA Y ENTREGA</p><h2 id="dispatchDialogTitle">Orden de despacho</h2></div><button class="icon-button dialog-close" type="button" data-close-dialog="dispatchDialog" aria-label="Cerrar orden de despacho"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+        <article id="dispatchSheet" class="dispatch-sheet"></article>
+        <div class="dialog-actions"><button class="button button-white" type="button" data-close-dialog="dispatchDialog">Cerrar</button><button class="button button-primary" type="button" id="printDispatch"><svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>Imprimir orden</button></div>
+    </dialog>
 </body>
 </html>
