@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Panel de administración de demostración de SandwichDV.">
+    <meta name="description" content="Gestión de productos, ventas y equipo de SandwichDV.">
     <title>Administración · SandwichDV</title>
     <link rel="stylesheet" href="admin.css">
+    <script src="api.js" defer></script>
     <script src="admin.js" defer></script>
 </head>
 <body>
@@ -30,7 +31,12 @@
         <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></symbol>
     </svg>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
-    <div class="admin-shell">
+    <section id="adminAccess" class="admin-access" aria-labelledby="accessTitle">
+        <div class="panel"><p class="eyebrow">SANDWICHDV · ADMINISTRACIÓN</p><h1 id="accessTitle">Acceso al panel</h1><p id="accessStatus" role="status">Comprobando tu sesión…</p>
+        <form id="adminLogin" hidden><div class="field"><label for="adminEmail">Correo electrónico</label><input id="adminEmail" type="email" autocomplete="username" required maxlength="254"></div><div class="field"><label for="adminPassword">Contraseña</label><input id="adminPassword" type="password" autocomplete="current-password" required maxlength="128"></div><button type="submit" class="button button-primary">Iniciar sesión</button></form>
+        <button id="accessRetry" type="button" class="button button-white" hidden>Volver a intentar</button><button id="accessLogout" type="button" class="button button-white" hidden>Cerrar sesión</button><a class="text-button" href="Pedir.html">Volver a la tienda</a></div>
+    </section>
+    <div class="admin-shell" id="adminShell" hidden inert>
         <aside class="sidebar" aria-label="Administración">
             <a class="brand" href="#resumen" aria-label="SandwichDV, inicio de administración">
                 <img src="imagenes/Temples Empresa/logo.jpg" alt="" width="48" height="48">
@@ -39,21 +45,21 @@
             <p class="nav-caption">Opciones</p>
             <nav class="side-nav" aria-label="Secciones del panel">
                 <a class="nav-item is-current" href="#resumen" aria-current="location"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Resumen</a>
-                <a class="nav-item" href="#productos"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Agregar<span id="navProductCount" class="nav-count">17</span></a>
-                <a class="nav-item" href="#facturas"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>Facturas del día</a>
+                <a class="nav-item" href="#productos"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Agregar<span id="navProductCount" class="nav-count">—</span></a>
+                <a class="nav-item" href="#facturas"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>Boletas del día</a>
                 <a class="nav-item" href="#despacho"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>Despacho y cocina</a>
                 <a class="nav-item" href="#usuarios"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Usuarios</a>
             </nav>
             <div class="sidebar-bottom">
-                <div class="sidebar-note"><span class="demo-dot"></span>Modo demostración<small>Un espacio para probar tu tienda.</small></div>
+                <div class="sidebar-note"><span class="demo-dot"></span>Tienda conectada<small>Los cambios se guardan en MongoDB.</small></div>
                 <a class="store-link" href="Pedir.html">Ver la tienda<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-                <div class="admin-profile"><span class="avatar">AD</span><span>Administrador<small>SandwichDV</small></span></div>
+                <div class="admin-profile"><span class="avatar">AD</span><span><strong id="adminName"></strong><small id="adminRole"></small><button type="button" class="text-button" id="adminLogout">Cerrar sesión</button></span></div>
             </div>
         </aside>
 
         <main id="contenido" class="main-content">
             <div class="content-wrap">
-                <div class="topbar"><span><a href="Pedir.html">Tienda</a> <span class="breadcrumb-divider">/</span> Administración</span><span class="demo-label"><span class="demo-dot"></span>Vista de demostración</span></div>
+                <div class="topbar"><span><a href="Pedir.html">Tienda</a> <span class="breadcrumb-divider">/</span> Administración</span><span class="demo-label"><span class="demo-dot"></span><span id="adminConnection">Conectado</span><button type="button" class="text-button" id="refreshAdmin">Actualizar</button></span></div>
                 <section id="resumen" class="dashboard-section" aria-labelledby="pageTitle">
                     <header class="page-heading">
                         <div><p class="eyebrow">SANDWICHDV · GESTIÓN DE TIENDA</p><h1 id="pageTitle">Panel de Administración</h1><p>Tu tienda, de un vistazo.</p></div>
@@ -62,64 +68,68 @@
                     <div class="report-toolbar"><div class="date-heading"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span id="reportDateLabel">Resumen del día</span></div><div class="date-controls"><label class="sr-only" for="reportDate">Fecha del resumen y las facturas</label><input type="date" id="reportDate"><button type="button" class="button button-small button-white" id="todayButton">Hoy</button></div></div>
 
                     <div class="metrics-grid">
-                        <article class="metric metric-revenue"><div class="metric-top"><span>Ingresos del día</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-money"/></svg></span></div><strong id="dailyRevenue">$ 0</strong><small>Facturas pagadas · pesos chilenos</small></article>
-                        <article class="metric"><div class="metric-top"><span>Facturas emitidas</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span></div><strong id="dailyInvoices">0</strong><small id="invoiceSummary">Resumen de pagos</small></article>
-                        <article class="metric"><div class="metric-top"><span>Productos en catálogo</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span></div><strong id="productCount">17</strong><small id="productSummary">Disponibilidad del catálogo</small></article>
-                        <article class="metric"><div class="metric-top"><span>Venta promedio</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-trend"/></svg></span></div><strong id="averageSale">$ 0</strong><small>Promedio por factura pagada</small></article>
+                        <article class="metric metric-revenue"><div class="metric-top"><span>Ingresos del día</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-money"/></svg></span></div><strong id="dailyRevenue">$ 0</strong><small>Cobrado · pesos chilenos</small></article>
+                        <article class="metric"><div class="metric-top"><span>Boletas emitidas</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span></div><strong id="dailyInvoices">0</strong><small id="invoiceSummary">Resumen de ventas</small></article>
+                        <article class="metric"><div class="metric-top"><span>Productos en catálogo</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span></div><strong id="productCount">—</strong><small id="productSummary">Disponibilidad del catálogo</small></article>
+                        <article class="metric"><div class="metric-top"><span>Venta promedio</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-trend"/></svg></span></div><strong id="averageSale">$ 0</strong><small>Promedio por venta vigente</small></article>
                     </div>
 
                     <div class="insights-grid">
-                        <article class="panel sales-panel"><div class="panel-heading"><div><p class="eyebrow">VENTAS REALIZADAS POR WEB</p><h2>Ingresos por hora</h2></div><span class="legend"><span></span>Pagado</span></div><div id="salesChart" class="sales-chart" role="img" aria-label="Ingresos del día por hora"></div><p class="panel-footnote">Según fecha de emisión de la factura · hora de Santiago.</p></article>
-                        <article class="panel store-pulse"><div class="panel-heading"><div><p class="eyebrow">EN EL MOSTRADOR</p><h2>Lo más pedido</h2></div></div><div id="bestSeller" class="best-seller"></div><div class="availability"><div><span>Disponibilidad del catálogo</span><strong id="availabilityLabel">15 de 17 activos</strong></div><div class="availability-track"><span id="availabilityBar"></span></div><button type="button" class="text-button" id="reviewInactive">Revisar productos ocultos<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div></article>
+                        <article class="panel sales-panel"><div class="panel-heading"><div><p class="eyebrow">VENTAS REALIZADAS POR WEB</p><h2>Ventas vigentes por hora</h2></div><span class="legend"><span></span>Pagado</span></div><div id="salesChart" class="sales-chart" role="img" aria-label="Ingresos del día por hora"></div><p class="panel-footnote">Según confirmación de la venta · hora de Santiago.</p></article>
+                        <article class="panel store-pulse"><div class="panel-heading"><div><p class="eyebrow">EN EL MOSTRADOR</p><h2>Lo más pedido</h2></div></div><div id="bestSeller" class="best-seller"></div><div class="availability"><div><span>Disponibilidad del catálogo</span><strong id="availabilityLabel">Consultando…</strong></div><div class="availability-track"><span id="availabilityBar"></span></div><button type="button" class="text-button" id="reviewInactive">Revisar productos ocultos<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div></article>
                     </div>
                 </section>
 
+                <p id="reportStatus" class="connection-status" role="status" hidden></p>
                 <section id="facturas" class="panel invoices-panel" aria-labelledby="invoicesTitle">
-                    <div class="panel-heading"><div><h2 id="invoicesTitle">Facturas del día</h2><p class="section-description">Detalle de los documentos emitidos en la fecha seleccionada.</p></div><span class="small-pill" id="invoicesBadge">0 documentos</span></div>
-                    <div class="table-scroll"><table class="invoice-table"><caption class="sr-only">Facturas ficticias de la fecha seleccionada y acciones de compra</caption><thead><tr><th scope="col">Factura</th><th scope="col">Hora</th><th scope="col">Productos</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Compra</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
-                    <div class="invoice-footer"><span id="invoiceTotals">Totales del día</span><span><span class="demo-dot"></span>Datos de ejemplo</span></div>
+                    <div class="panel-heading"><div><h2 id="invoicesTitle">Boletas del día</h2><p class="section-description">Detalle de los documentos emitidos en la fecha seleccionada.</p></div><span class="small-pill" id="invoicesBadge">0 documentos</span></div>
+                    <div class="table-scroll"><table class="invoice-table"><caption class="sr-only">Boletas emitidas en la fecha seleccionada y acciones de compra</caption><thead><tr><th scope="col">Boleta</th><th scope="col">Hora</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Compra</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
+                    <div class="invoice-footer"><span id="invoiceTotals">Totales del día</span><span><span class="demo-dot"></span>Datos de MongoDB</span></div>
                 </section>
 
                 <section id="despacho" class="operations-section" aria-labelledby="dispatchTitle">
                     <header class="section-header"><div><p class="eyebrow"></p><h2 id="dispatchTitle">Despacho y cocina</h2><p>Obtén la hoja de preparación y entrega.</p></div><span class="small-pill" id="dispatchCount">0 pedidos pagados</span></header>
                     <div class="panel">
                         <div class="operations-toolbar"><div><strong id="dispatchDateLabel">Pedidos del día</strong><p class="section-description">La fecha se comparte con el resumen. <a href="#resumen" class="text-button">Cambiar fecha</a></p></div><div class="field"><label for="dispatchMethod">Forma de entrega</label><select id="dispatchMethod"><option value="">Delivery y retiro</option><option value="delivery">Delivery</option><option value="pickup">Retiro en local</option></select></div></div>
-                        <div id="dispatchList" class="dispatch-list"></div>
+                        <p id="dispatchStatus" class="connection-status" role="status" hidden></p><div id="dispatchList" class="dispatch-list"></div>
                         <p class="empty-state" id="dispatchEmpty" hidden>No hay pedidos pagados para esta fecha y forma de entrega.</p>
                         <div class="catalog-footer"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Los pedidos pendientes de pago y las compras anuladas no pasan a cocina.</span></div>
                     </div>
                 </section>
 
                 <section id="productos" class="products-section" aria-labelledby="productsTitle">
-                    <header class="section-header"><div><p class="eyebrow">AGREGA PRODUCTOS A LA WEB</p><h2 id="productsTitle">Gestiona tus productos</h2><p>Agrega una buena foto, una descripción y las etiquetas.</p></div><span class="small-pill">Catálogo de demostración</span></header>
+                    <header class="section-header"><div><p class="eyebrow">AGREGA PRODUCTOS A LA WEB</p><h2 id="productsTitle">Gestiona tus productos</h2><p>Agrega una buena foto, una descripción y las etiquetas.</p></div><span class="small-pill">Catálogo de la tienda</span></header>
+                    <p id="productsStatus" class="connection-status" role="status" hidden></p>
                     <div class="product-editor" id="nuevoProducto">
                         <form id="productForm" class="panel product-form">
                             <div class="panel-heading"><div><h3 id="formTitle">Agregar un producto</h3><p class="section-description">Completa los detalles para ver cómo quedará.</p></div><span class="step-badge">01</span></div>
                             <div id="imageDropzone" class="image-dropzone"><span class="upload-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span><div><strong>Una foto que abra el apetito</strong><p>Arrástrala aquí o selecciónala desde tu equipo.</p><button type="button" class="text-button" id="chooseImage">Seleccionar imagen</button><small id="imageFileName">JPG, PNG, WEBP o AVIF · hasta 5 MB</small></div><input type="file" id="productImage" accept="image/jpeg,image/png,image/webp,image/avif" class="sr-only" aria-label="Fotografía del producto"></div>
                             <p class="field-error" id="imageError" role="alert" hidden></p>
-                            <div class="form-grid"><div class="field"><label for="productName">Nombre del producto <span>*</span></label><input id="productName" name="name" placeholder="Ej. Churrasco de la casa" required minlength="3" maxlength="60"></div><div class="field"><label for="productCategory">Categoría <span>*</span></label><select id="productCategory" name="category"><option>Sándwiches</option><option>Wraps</option><option>Bebidas</option></select></div></div>
+                            <div class="form-grid"><div class="field"><label for="productName">Nombre del producto <span>*</span></label><input id="productName" name="name" placeholder="Ej. Churrasco de la casa" required minlength="3" maxlength="60"></div><div class="field"><label for="productCategory">Categoría <span>*</span></label><select id="productCategory" name="category"><option value="sandwiches">Sándwiches</option><option value="wraps">Wraps</option><option value="drinks">Bebidas</option></select></div></div>
                             <div class="field"><label for="productDescription">Descripción <span>*</span></label><textarea id="productDescription" name="description" rows="3" maxlength="280" minlength="5" placeholder="Cuenta qué lo hace especial: ingredientes, preparación y sabor." required></textarea><div class="field-help">Caracteres disponibles<span id="descriptionCount">0 / 280</span></div></div>
-                            <div class="form-grid"><div class="field"><label for="productPrice">Precio <span>*</span></label><div class="price-input"><span>$</span><input id="productPrice" name="price" type="number" min="100" max="1000000" step="1" placeholder="6500" required><span>CLP</span></div></div><div class="field"><label for="productActive">Visibilidad inicial</label><div class="availability-control"><label class="switch"><input id="productActive" name="active" type="checkbox" role="switch" checked aria-label="Producto visible al guardar"><span class="switch-track"></span></label><span id="formAvailabilityLabel">Visible en el catálogo</span></div></div></div>
+                            <div class="form-grid"><div class="field"><label for="productPrice">Precio <span>*</span></label><div class="price-input"><span>$</span><input id="productPrice" name="price" type="number" min="100" max="1000000" step="1" placeholder="6500" required><span>CLP</span></div></div><div class="field"><label for="productActive">Visibilidad en la tienda</label><div class="availability-control"><label class="switch"><input id="productActive" name="active" type="checkbox" role="switch" checked aria-label="Producto visible al guardar"><span class="switch-track"></span></label><span id="formAvailabilityLabel">Visible en el catálogo</span></div></div></div>
+                            <div class="field"><label for="productAvailable">Disponibilidad</label><div class="availability-control"><label class="switch"><input id="productAvailable" type="checkbox" role="switch" checked aria-label="Producto disponible"><span class="switch-track"></span></label><span id="formStockLabel">Disponible para pedir</span></div></div>
+                            <p id="productFormError" class="field-error" role="alert" hidden></p>
                             <div class="field"><label for="productTags">Etiquetas</label><input id="productTags" name="tags" placeholder="Ej. Marraqueta, Vacuno, Palta" maxlength="200" aria-describedby="tagsHelp"><small id="tagsHelp">Separa con comas. Hasta 8 etiquetas de 24 caracteres.</small><div class="tag-suggestions" aria-label="Etiquetas sugeridas"><button type="button" data-tag="Artesanal">+ Artesanal</button><button type="button" data-tag="Vegano">+ Vegano</button><button type="button" data-tag="Sin gluten">+ Sin gluten</button><button type="button" data-tag="Picante">+ Picante</button></div></div>
                             <div class="form-actions"><button class="button button-white" type="button" id="resetForm">Limpiar</button><button class="button button-primary" type="submit" id="saveProduct"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span id="saveProductLabel">Agregar producto</span></button></div>
                         </form>
-                        <aside class="preview-column" aria-labelledby="previewTitle"><div class="preview-heading"><span class="eyebrow" id="previewTitle">VISTA PREVIA</span><span class="preview-live"><span></span>En tiempo real</span></div><article class="product-preview"><div class="preview-image-wrap"><img id="previewImage" alt="Vista previa de la fotografía del producto" hidden><div class="preview-image-empty" id="previewImageEmpty"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>Tu próxima estrella va aquí</span></div><span class="preview-state is-visible" id="previewState">Visible</span></div><div class="preview-content"><span id="previewCategory" class="preview-category">Sándwiches</span><h3 id="previewName">Nombre de tu producto</h3><p id="previewDescription">Aquí aparecerá la descripción que hará que tus clientes quieran probarlo.</p><div class="preview-tags" id="previewTags"><span>Ingredientes y etiquetas</span></div><div class="preview-price-row"><div><small>Precio</small><strong id="previewPrice">$ 0</strong></div><span class="preview-plus" aria-hidden="true">+</span></div></div></article><div class="preview-tip"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><p><strong>El mismo sabor, una presentación más simple.</strong>La foto, las etiquetas y el precio se muestran con el estilo de tu tienda.</p></div><p class="demo-explanation">Los productos agregados aquí solo aparecen en este panel. Los cambios se restablecen al recargar.</p></aside>
+                        <aside class="preview-column" aria-labelledby="previewTitle"><div class="preview-heading"><span class="eyebrow" id="previewTitle">VISTA PREVIA</span><span class="preview-live"><span></span>En tiempo real</span></div><article class="product-preview"><div class="preview-image-wrap"><img id="previewImage" alt="Vista previa de la fotografía del producto" hidden><div class="preview-image-empty" id="previewImageEmpty"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>Tu próxima estrella va aquí</span></div><span class="preview-state is-visible" id="previewState">Visible</span></div><div class="preview-content"><span id="previewCategory" class="preview-category">Sándwiches</span><h3 id="previewName">Nombre de tu producto</h3><p id="previewDescription">Aquí aparecerá la descripción que hará que tus clientes quieran probarlo.</p><div class="preview-tags" id="previewTags"><span>Ingredientes y etiquetas</span></div><div class="preview-price-row"><div><small>Precio</small><strong id="previewPrice">$ 0</strong></div><span class="preview-plus" aria-hidden="true">+</span></div></div></article><div class="preview-tip"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><p><strong>El mismo sabor, una presentación más simple.</strong>La foto, las etiquetas y el precio se muestran con el estilo de tu tienda.</p></div><p class="demo-explanation">Al guardar, el producto se actualiza en la tienda. Puedes abrir la tienda en otra pestaña para comprobarlo.</p></aside>
                     </div>
 
-                    <div class="panel catalog-panel" id="catalogoAdmin"><div class="panel-heading"><div><h3>Tu catálogo</h3><p class="section-description" id="catalogSummary">17 productos para todos los gustos.</p></div><span class="small-pill" id="catalogResultCount">17 productos</span></div><div class="catalog-toolbar"><div class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="productSearch">Buscar por nombre o etiqueta</label><input id="productSearch" type="search" placeholder="Buscar por nombre o etiqueta…"></div><label class="sr-only" for="categoryFilter">Filtrar por categoría</label><select id="categoryFilter"><option value="">Todas las categorías</option><option>Sándwiches</option><option>Wraps</option><option>Bebidas</option></select><label class="sr-only" for="visibilityFilter">Filtrar por visibilidad</label><select id="visibilityFilter"><option value="">Todos</option><option value="active">Visibles</option><option value="inactive">Ocultos</option></select></div><div class="catalog-column-labels" aria-hidden="true"><span>PRODUCTO</span><span>PRECIO</span><span>VISIBILIDAD</span><span>EDITAR</span></div><div id="productList" class="product-list"></div><p id="catalogEmpty" class="empty-state" hidden>No encontramos productos con esos filtros. Prueba otra búsqueda.</p><div class="catalog-footer"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Activar o desactivar un producto solo cambia esta demostración.</span></div></div>
+                    <div class="panel catalog-panel" id="catalogoAdmin"><div class="panel-heading"><div><h3>Tu catálogo</h3><p class="section-description" id="catalogSummary">Consultando productos…</p></div><span class="small-pill" id="catalogResultCount">Consultando…</span></div><div class="catalog-toolbar"><div class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="productSearch">Buscar por nombre o etiqueta</label><input id="productSearch" type="search" placeholder="Buscar por nombre o etiqueta…"></div><label class="sr-only" for="categoryFilter">Filtrar por categoría</label><select id="categoryFilter"><option value="">Todas las categorías</option><option value="sandwiches">Sándwiches</option><option value="wraps">Wraps</option><option value="drinks">Bebidas</option></select><label class="sr-only" for="visibilityFilter">Filtrar por visibilidad</label><select id="visibilityFilter"><option value="">Todos</option><option value="active">Visibles</option><option value="inactive">Ocultos</option></select></div><div class="catalog-column-labels" aria-hidden="true"><span>PRODUCTO</span><span>PRECIO</span><span>VISIBILIDAD</span><span>EDITAR</span></div><div id="productList" class="product-list"></div><p id="catalogEmpty" class="empty-state" hidden>No encontramos productos con esos filtros. Prueba otra búsqueda.</p><div class="catalog-footer"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Un producto aparece en la tienda cuando está visible y disponible.</span></div></div>
                 </section>
                 <section id="usuarios" class="operations-section" aria-labelledby="usersTitle">
                     <header class="section-header"><div><p class="eyebrow"></p><h2 id="usersTitle">Usuarios del equipo</h2><p>Administra cuentas de trabajo, perfiles y estado de acceso.</p></div><span class="small-pill" id="usersCount">0 usuarios</span></header>
-                    <div class="users-layout">
+                    <p id="usersStatus" class="connection-status" role="status" hidden></p><div class="users-layout">
                         <form id="userForm" class="panel user-form">
                             <div class="panel-heading"><div><h3 id="userFormTitle">Crear usuario</h3><p class="section-description">Define los datos y el perfil de la cuenta.</p></div><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></div>
-                            <div class="field"><label for="userName">Nombre completo</label><input id="userName" name="name" autocomplete="off" minlength="3" maxlength="100" placeholder="Ej. Nombre y apellido" required></div>
+                            <p class="section-description">Las cuentas nuevas quedan pendientes de activación. Habilitar el acceso no completa la verificación del correo ni configura una contraseña.</p><div class="field"><label for="userName">Nombre completo</label><input id="userName" name="name" autocomplete="off" minlength="3" maxlength="100" placeholder="Ej. Nombre y apellido" required></div>
                             <div class="field"><label for="userEmail">Correo electrónico</label><input id="userEmail" name="email" type="email" autocomplete="off" maxlength="254" placeholder="nombre@ejemplo.cl" required></div>
                             <div class="field"><label for="userRole">Perfil de acceso</label><select id="userRole" name="role" required><option value="">Selecciona un perfil</option><option value="administrator">Administrador</option><option value="cashier">Cajero virtual</option><option value="dispatch">Encargado de despacho</option><option value="owner">Dueño</option></select><small>El perfil determina qué funciones podrá utilizar la cuenta.</small></div>
                             <div class="field"><label for="userActive">Estado de acceso</label><div class="availability-control"><label class="switch"><input id="userActive" name="active" type="checkbox" role="switch" checked><span class="switch-track"></span></label><span id="userActiveLabel">Acceso habilitado</span></div></div>
                             <p id="userFormError" class="field-error" role="alert" hidden></p>
                             <div class="form-actions"><button class="button button-white" id="resetUserForm" type="button">Limpiar</button><button class="button button-primary" id="saveUser" type="submit">Crear usuario</button></div>
-                            <p class="panel-footnote">Las cuentas y los cambios de esta demostración se restablecen al recargar.</p>
+                            <p class="panel-footnote">Los cambios se guardan en MongoDB. El servidor conserva al menos un administrador habilitado.</p>
                         </form>
                         <div class="panel users-directory">
                             <div class="panel-heading"><div><h3>Cuentas del equipo</h3><p class="section-description" id="usersSummary">Busca una cuenta o filtra por perfil.</p></div></div>
@@ -129,18 +139,18 @@
                         </div>
                     </div>
                 </section>
-                <footer class="page-footer"><span>SandwichDV <span>·</span> Hecho con sabor, administrado con orden.</span><span>Prototipo de administración</span></footer>
-                <noscript><p class="noscript-message">Activa JavaScript para usar los datos de ejemplo, la vista previa y los controles de este panel.</p></noscript>
+                <footer class="page-footer"><span>SandwichDV <span>·</span> Hecho con sabor, administrado con orden.</span><span>Administración conectada</span></footer>
+                <noscript><p class="noscript-message">Activa JavaScript para acceder al panel de administración.</p></noscript>
             </div>
         </main>
     </div>
-    <div class="toast" id="adminToast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="toast-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><strong id="toastTitle">Producto agregado con éxito</strong><p id="toastMessage">Guardado en esta demostración.</p></div><button type="button" class="icon-button" id="closeToast" aria-label="Cerrar confirmación"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="toast" id="adminToast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="toast-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><strong id="toastTitle">Producto agregado con éxito</strong><p id="toastMessage">Cambios guardados.</p></div><button type="button" class="icon-button" id="closeToast" aria-label="Cerrar confirmación"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <dialog id="cancellationDialog" class="admin-dialog" aria-labelledby="cancellationTitle" aria-describedby="cancellationDescription">
         <form id="cancelPurchaseForm">
             <div class="dialog-heading"><div><p class="eyebrow">GESTIÓN DE COMPRA</p><h2 id="cancellationTitle">Anular compra</h2></div><button class="icon-button dialog-close" type="button" data-close-dialog="cancellationDialog" aria-label="Cerrar anulación"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
             <p class="dialog-description" id="cancellationDescription"></p>
             <div class="field"><label for="cancellationReason">Motivo de la anulación</label><textarea id="cancellationReason" name="reason" rows="4" minlength="5" maxlength="300" placeholder="Indica el motivo de la solicitud del cliente." required></textarea><small>Entre 5 y 300 caracteres. El motivo queda asociado a la compra.</small></div>
-            <p class="dialog-note">Cambio de demostración: no se procesa un reembolso.</p>
+            <p class="dialog-note">La anulación se guarda en el pedido. Esta acción no procesa un reembolso.</p>
             <div class="dialog-actions"><button class="button button-white" type="button" data-close-dialog="cancellationDialog">Cerrar</button><button class="button button-danger" type="submit" id="confirmCancellation">Confirmar anulación</button></div>
         </form>
     </dialog>

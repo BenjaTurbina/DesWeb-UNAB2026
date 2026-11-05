@@ -1,5 +1,6 @@
 
-let carrito = {}; 
+let carrito = Object.create(null);
+const escaparCarrito = texto => String(texto).replace(/[&<>"']/g, caracter => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caracter]);
 const NOMBRE_PROMO_2X1 = 'Promo 2x1: Churrasco Italiano';
 
 function esMartesEnSantiago(fecha = new Date()) {
@@ -9,7 +10,7 @@ function esMartesEnSantiago(fecha = new Date()) {
 }
 
 function actualizarPromo2x1() {
-    const disponible = esMartesEnSantiago();
+    const disponible = esMartesEnSantiago() && Boolean(window.SandwichCatalogContext?.promotions?.some(promo => promo.requiredUnits === 2 && promo.chargedUnits === 1));
     const boton = document.getElementById('btnPromo2x1');
     if (boton) {
         boton.disabled = !disponible;
@@ -66,7 +67,7 @@ function inicializarEventos() {
                 const tarjeta = [...document.querySelectorAll('.bloque_producto .card-body')]
                     .find(card => card.querySelector('.card-title')?.textContent.trim() === nombre);
                 const imagen = tarjeta?.closest('.card')?.querySelector('img')?.getAttribute('src') || '';
-                return { name: nombre, price: datos.precio, quantity: datos.cantidad, image: imagen };
+                return { name: nombre, price: datos.precio, quantity: datos.cantidad, image: imagen, productId: datos.productId, promotionId: datos.promotionId, unitsPerItem: datos.unitsPerItem || 1 };
             });
             if (!items.length) return;
             const guardado = window.SandwichCart?.save(items) === true;
@@ -204,6 +205,8 @@ function inicializarBotonesCarrito() {
     const botonesAgregar = document.querySelectorAll('.bloque_producto .btn-dark');
 
     botonesAgregar.forEach(boton => {
+        if (boton.dataset.cartBound) return;
+        boton.dataset.cartBound = 'true';
         boton.style.transition = 'width 0.3s ease-in-out, border-radius 0.3s ease-in-out';
 
         boton.addEventListener('click', function(e) {
@@ -239,7 +242,7 @@ function inicializarBotonesCarrito() {
                 
                 // Aseguramos que se lea del carrito global
                 if(!carrito[nombre]) {
-                    carrito[nombre] = { precio: precioNumero, cantidad: 1 };
+                    carrito[nombre] = { precio: precioNumero, cantidad: 1, productId: this.closest('.bloque_producto')?.dataset.productId };
                 }
                 textoCantidad.textContent = carrito[nombre].cantidad;
                 renderizarCarrito(); 
@@ -268,15 +271,43 @@ function inicializarBotonesCarrito() {
     });
 }
 
+function actualizarCarritoDesdeCatalogo(productos) {
+    const porId = new Map(productos.map(producto => [producto.id, producto]));
+    const siguiente = Object.create(null);
+    let cambios = false;
+    for (const [nombre, datos] of Object.entries(carrito)) {
+        if (!datos.productId) { siguiente[nombre] = datos; continue; }
+        const producto = porId.get(datos.productId);
+        if (!producto) { cambios = true; continue; }
+        const precio = datos.promotionId ? producto.price * datos.chargedUnits : producto.price;
+        cambios ||= (!datos.promotionId && producto.name !== nombre) || precio !== datos.precio;
+        const previo = siguiente[producto.name];
+        siguiente[datos.promotionId ? nombre : producto.name] = { ...datos, precio, cantidad: datos.cantidad + (previo?.cantidad || 0) };
+    }
+    carrito = siguiente;
+    renderizarCarrito();
+    return cambios;
+}
+
+function restaurarBotonesCarrito() {
+    for (const tarjeta of document.querySelectorAll('[data-product-id]')) {
+        const nombre = tarjeta.querySelector('.card-title')?.textContent.trim();
+        if (carrito[nombre]) tarjeta.querySelector('.btn-dark:not(.expandido)')?.click();
+    }
+}
+
 function agregarPromo2x1() {
     if (!actualizarPromo2x1()) return;
     const nombrePromo = NOMBRE_PROMO_2X1;
-    const precioPromo = 6500;
+    const promocion = window.SandwichCatalogContext?.promotions?.find(promo => promo.requiredUnits === 2 && promo.chargedUnits === 1);
+    const tarjeta = promocion && document.querySelector(`[data-product-id="${promocion.productId}"]`);
+    if (!tarjeta) return;
+    const precioPromo = Number(tarjeta.querySelector('p.fw-bold').textContent.replace(/\D/g, '')) * promocion.chargedUnits;
 
     if (carrito[nombrePromo]) {
         carrito[nombrePromo].cantidad++;
     } else {
-        carrito[nombrePromo] = { precio: precioPromo, cantidad: 1 };
+        carrito[nombrePromo] = { precio: precioPromo, cantidad: 1, productId: promocion.productId, promotionId: promocion.id, unitsPerItem: promocion.requiredUnits, chargedUnits: promocion.chargedUnits };
     }
 
     renderizarCarrito();
@@ -325,18 +356,18 @@ function renderizarCarrito() {
         htmlCarrito += `
             <div class="d-flex flex-column mb-3 pb-3 border-bottom">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                    <h6 class="mb-0 fw-bold lh-sm pe-2">${nombre}</h6>
+                    <h6 class="mb-0 fw-bold lh-sm pe-2">${escaparCarrito(nombre)}</h6>
                     <span class="fw-bold text-nowrap">$ ${subtotal.toLocaleString('es-CL')}</span>
                 </div>
                 
                 <div class="d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center border rounded-pill bg-light shadow-sm" style="width: 85px; height: 32px; justify-content: space-between;">
-                        <span class="fw-bold text-dark px-2 fs-5 lh-1 btn-restar-carrito" data-nombre="${nombre}" style="cursor: pointer; user-select: none;">-</span>
+                        <span class="fw-bold text-dark px-2 fs-5 lh-1 btn-restar-carrito" data-nombre="${escaparCarrito(nombre)}" style="cursor: pointer; user-select: none;">-</span>
                         <span class="fw-bold text-dark fs-6">${datos.cantidad}</span>
-                        <span class="fw-bold text-dark px-2 fs-5 lh-1 btn-sumar-carrito" data-nombre="${nombre}" style="cursor: pointer; user-select: none;">+</span>
+                        <span class="fw-bold text-dark px-2 fs-5 lh-1 btn-sumar-carrito" data-nombre="${escaparCarrito(nombre)}" style="cursor: pointer; user-select: none;">+</span>
                     </div>
                     
-                    <button class="btn btn-sm text-danger p-0 btn-eliminar-item" data-nombre="${nombre}" aria-label="Eliminar">
+                    <button class="btn btn-sm text-danger p-0 btn-eliminar-item" data-nombre="${escaparCarrito(nombre)}" aria-label="Eliminar">
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
                             <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>

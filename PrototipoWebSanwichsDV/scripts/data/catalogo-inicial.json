@@ -1,0 +1,297 @@
+[
+  {
+    "sourceKey": "html:1",
+    "name": "Pollito Koreano",
+    "price": 10950,
+    "description": "Pollo crocante, glaseado de miel y especias, kimchi, pepinillos, cilantro fresco y mayonesa.",
+    "category": "sandwiches",
+    "tags": [
+      "Marraqueta",
+      "Pollo Crispy",
+      "Pepinillos"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:1",
+      "url": "/imagenes/Sandwiches/korean-chicken-sandwich.jpg"
+    }
+  },
+  {
+    "sourceKey": "html:2",
+    "name": "El revolucionario",
+    "price": 11950,
+    "description": "Carne mechada braseada, queso mantecoso, cebolla caramelizada, tomates confitados y lechuga.",
+    "category": "sandwiches",
+    "tags": [
+      "Ciabatta",
+      "Mechada",
+      "Queso Fundido",
+      "Cebolla"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:2",
+      "url": "/imagenes/Sandwiches/MECHADA.png"
+    }
+  },
+  {
+    "sourceKey": "html:3",
+    "name": "Churrasco Italiano",
+    "price": 6500,
+    "description": "Finas láminas de vacuno a la plancha, palta hass molida, tomate fresco y mayonesa casera.",
+    "category": "sandwiches",
+    "tags": [
+      "Vacuno",
+      "Italiano",
+      "Palta",
+      "Pan Frica"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:3",
+      "url": "/imagenes/Sandwiches/Churrasco_Italiano1.jpg"
+    }
+  },
+  {
+    "sourceKey": "html:4",
+    "name": "Mechada Barros Luco",
+    "price": 7200,
+    "description": "Carne mechada deshilachada en su jugo con abundante queso mantecoso fundido.",
+    "category": "sandwiches",
+    "tags": [
+      "Mechada",
+      "Luco",
+      "Queso Fundido",
+      "Marraqueta"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:4",
+      "url": "/imagenes/Sandwiches/Barros-luco01.jpg"
+    }
+  },
+  {
+    "sourceKey": "html:5",
+    "name": "Pollo Crispy BBQ",
+    "price": 6800,
+    "description": "Pechuga de pollo frita y crujiente, tocino ahumado, queso cheddar, pepinillos y salsa BBQ.",
+    "category": "sandwiches",
+    "tags": [
+      "Pollo",
+      "Tocino",
+      "Cheddar",
+      "Pan Brioche",
+      "Pepinillos"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:5",
+      "url": "/imagenes/Sandwiches/KFC-CRISPY-BBQ.webp"
+    }
+  },
+  {
+    "sourceKey": "html:6",
+    "name": "Lomito Chacarero",
+    "price": 6900,
+    "description": "Finas lonjas de lomo de cerdo horneado, porotos verdes, tomate, ají verde y mayonesa.",
+    "category": "sandwiches",
+    "tags": [
+      "Cerdo",
+      "Chacarero",
+      "Porotos Verdes",
+      "Ají Verde",
+      "Pan Frica"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:6",
+      "url": "/imagenes/Sandwiches/Chacarero-edit.jpg"
+    }
+  },
+  {
+    "sourceKey": "html:7",
+    "name": "Not Burger Vegana",
+    "price": 7500,
+    "description": "Hamburguesa plant-based con palta, tomate y mayonesa 100% vegana en pan de masa madre.",
+    "category": "sandwiches",
+    "tags": [
+      "Vegano",
+      "Not Meat",
+      "Italiano",
+      "Masa Madre"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:7",
+      "url": "/imagenes/Sandwiches/temp_image_20210806_214030_30d8e9a7-911f-47ad-bcbe-0b257e6a63d4-Cropped.jpg"
+    }
+  },
+  {
+    "sourceKey": "html:8",
+    "name": "Guaton Loyola",
+    "price": 8500,
+    "description": "Doble hamburguesa, queso cheddar y queso mantecoso, tocino ahumado de la casa, cebollas caramelizadas al vino tinto, pepinillos, lechuga, tomate y salsa dijonesa.",
+    "category": "sandwiches",
+    "tags": [
+      "Hamburgesa de Res",
+      "Tocino",
+      "Cebolla",
+      "Focaccia",
+      "Lechuga"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:8",
+      "url": "/imagenes/Sandwiches/rWAYQ5rJwMqgErSzJ-300-x.webp"
+    }
+  },
+  {
+    "sourceKey": "html:9",
+    "name": "Wrap de Pollo",
+    "price": 5900,
+    "description": "Tiras de pollo crujiente, lechuga fresca, tomate y suave mayonesa casera envueltos en una tortilla tostada.",
+    "category": "wraps",
+    "tags": [
+      "Wrap/Tortilla",
+      "Pollo Crispy",
+      "Lechuga",
+      "Tomate"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:9",
+      "url": "/imagenes/Wraps/images.jfif"
+    }
+  },
+  {
+    "sourceKey": "html:10",
+    "name": "Wrap Falafel Vegano",
+    "price": 6200,
+    "description": "Bolitas de falafel horneadas, palta, tomate, lechuga y aderezo de hummus en tortilla de espinaca.",
+    "category": "wraps",
+    "tags": [
+      "Vegano",
+      "Wrap/Tortilla",
+      "Falafel",
+      "Palta"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:10",
+      "url": "/imagenes/Wraps/Vegan-Baked-Falafel-resize.webp"
+    }
+  },
+  {
+    "sourceKey": "html:11",
+    "name": "Wrap Mechada Luco",
+    "price": 6800,
+    "description": "Toda la potencia de nuestra mechada deshilachada envuelta con abundante queso mantecoso fundido.",
+    "category": "wraps",
+    "tags": [
+      "Wrap/Tortilla",
+      "Mechada",
+      "Queso Fundido",
+      "Luco"
+    ],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:11",
+      "url": "/imagenes/Wraps/8249b22dfca4e8fc258674c71f2e212f.webp"
+    }
+  },
+  {
+    "sourceKey": "html:12",
+    "name": "Coca-Cola Original",
+    "price": 1500,
+    "description": "Lata 350ml",
+    "category": "drinks",
+    "tags": [],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:12",
+      "url": "/imagenes/Bebestibles/istockphoto-458120031-612x612.jpg"
+    }
+  },
+  {
+    "sourceKey": "html:13",
+    "name": "Coca-Cola Zero",
+    "price": 1500,
+    "description": "Lata 350ml",
+    "category": "drinks",
+    "tags": [],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:13",
+      "url": "/imagenes/Bebestibles/coca-cola-sazucar-lata-6x350-cc.jpg"
+    }
+  },
+  {
+    "sourceKey": "html:14",
+    "name": "Jugo de Naranja",
+    "price": 2900,
+    "description": "Natural, recién exprimido 400ml",
+    "category": "drinks",
+    "tags": [],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:14",
+      "url": "/imagenes/Bebestibles/jugo-de-naranja-destacado.jpg"
+    }
+  },
+  {
+    "sourceKey": "html:15",
+    "name": "Cerveza Austral Calafate",
+    "price": 3200,
+    "description": "Botella 330ml",
+    "category": "drinks",
+    "tags": [],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:15",
+      "url": "/imagenes/Bebestibles/frontal-5158.webp"
+    }
+  },
+  {
+    "sourceKey": "html:16",
+    "name": "Sprite Original",
+    "price": 1500,
+    "description": "Lata 350ml",
+    "category": "drinks",
+    "tags": [],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:16",
+      "url": "/imagenes/Bebestibles/4835_0_sprite-lata-350cc.png"
+    }
+  },
+  {
+    "sourceKey": "html:17",
+    "name": "Fanta Original",
+    "price": 1500,
+    "description": "Lata 350ml",
+    "category": "drinks",
+    "tags": [],
+    "visible": true,
+    "available": true,
+    "image": {
+      "key": "image:17",
+      "url": "/imagenes/Bebestibles/1110073.png"
+    }
+  }
+]

@@ -69,7 +69,14 @@
 .bloque_producto{
     background-color:var(--color-naranja-2-light) !important;
     border: 4px solid var(--color-naranja-1) !important;
+    min-height: 140px;
 }
+
+.bloque_producto .producto-imagen-marco,
+.bloque_producto .producto-imagen img { min-height: 140px; }
+.producto-agregar { width: 36px; height: 36px; padding: 0; }
+[data-product-category="sandwiches"] .producto-agregar,
+[data-product-category="wraps"] .producto-agregar { background-color: var(--color-naranja-1-dark); }
 
 /* Categorías compactas: acompañan el recorrido solo dentro del catálogo. */
 .pagina-pedir {
@@ -81,7 +88,7 @@
 .categorias-pedido { display: none; }
 
 .pagina-pedir .categoria-titulo,
-.pagina-pedir #not-burger {
+.pagina-pedir [id^="producto-"] {
     scroll-margin-top: calc(var(--alto-navbar-pedido) + var(--alto-categorias-pedido) + 16px);
 }
 
@@ -195,7 +202,7 @@
     #catalogoProductos .card-body { padding: 12px !important; }
 }
 
-/* Skeleton del catálogo: conserva el espacio de cada tarjeta original. */
+/* Skeleton del catálogo durante la consulta y la carga de imágenes. */
 .catalog-loading .bloque_producto:not(.product-ready) > .row {
     visibility: hidden;
 }
@@ -580,6 +587,83 @@
     padding: 14px 24px; 
     background: #ffffff18; 
     border-top: 1px solid #ffffff45; 
+}
+
+.auth-modal .auth-phone { display: flex; align-items: center; gap: 8px; }
+.auth-modal .auth-phone > span { font-weight: 700; padding: 10px 2px; }
+.auth-modal .auth-phone input { flex: 1; width: 0; }
+.auth-modal #auth-phone-help { display: block; font-size: 12px; margin-top: 5px; }
+.auth-modal .account-panel { min-height: 440px; }
+.auth-modal .modal-content:has(.account-panel:not([hidden])) { background: var(--color-azul-2-dark); }
+.auth-modal .account-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.auth-modal .account-details { min-width: 0; padding: 28px; max-height: min(720px, calc(100dvh - 180px)); overflow-y: auto; scrollbar-width: thin; }
+.auth-modal .account-heading h3 { font-size: 1.8rem; }
+.auth-modal .account-heading .auth-intro { margin-bottom: 12px; font-size: 14px; }
+.auth-modal .account-email { overflow-wrap: anywhere; margin: 0 0 22px; font-size: 14px; color: #d6e5ff; }
+.auth-modal .account-panel form { padding: 0; height: auto; }
+.auth-modal .account-address { border: 0; padding: 0; margin: 8px 0 0; min-width: 0; }
+.auth-modal .account-address legend { float: none; font-size: 1rem; font-weight: 700; margin: 8px 0 14px; }
+.auth-modal .account-address .auth-field label { font-size: 14px; }
+.auth-modal .account-address .auth-field label span { font-weight: 400; font-size: 12px; }
+.auth-modal .account-sidebar { min-width: 0; padding: 28px 26px; background: transparent; display: flex; flex-direction: column; }
+.auth-modal .account-sidebar > h3 { font-size: 1.75rem; line-height: 1.15; }
+.auth-modal .account-sidebar > p { line-height: 1.6; margin: 10px 0 24px; font-size: 14px; }
+.auth-modal .account-cards-heading { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.auth-modal .account-cards-heading h4 { font-size: 1.1rem; font-weight: 700; margin: 0; }
+.auth-modal .account-test-badge { border: 1px solid #ffffff70; border-radius: 20px; padding: 3px 8px; font-size: 11px; }
+.auth-modal .account-cards-note { font-size: 12px; line-height: 1.5; opacity: .9; margin: 10px 0 14px; }
+.auth-modal .account-card-empty { border: 1px dashed #ffffff80; padding: 20px 16px; border-radius: 14px; font-size: 14px; margin: 0 0 18px; }
+.auth-modal .account-bank-card { border: 1px solid #ffffff45; border-radius: 16px; background: transparent; padding: 18px; }
+.auth-modal .account-bank-card > strong { display: block; font-size: 18px; }
+.auth-modal .account-card-number { letter-spacing: 1px; font-size: clamp(13px, 1.4vw, 17px); white-space: nowrap; margin: 24px 0 8px; }
+.auth-modal .account-bank-card small { display: block; color: #c4d9f9; font-size: 12px; }
+.auth-modal .account-remove-card { color: #ffe6c6; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 3px; margin-top: 16px; padding: 0; font-size: 13px; }
+.auth-modal .account-card-confirmation { margin-top: 15px; font-size: 13px; }
+.auth-modal .account-card-confirmation .auth-ghost { padding: 6px 12px; margin-right: 10px; }
+.auth-modal .account-card-confirmation .auth-link { font-size: 13px; }
+.auth-modal .account-consent { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; margin: 0 0 14px; }
+.auth-modal .account-consent input { margin-top: 4px; flex-shrink: 0; }
+.auth-modal #accountAddFields > button { width: 100%; padding: 9px 15px; }
+.auth-modal #accountAddFields > small { display: block; font-size: 11px; margin-top: 10px; color: #e1efff; }
+.auth-modal .account-card-status { padding: 10px 0 0; font-size: 13px; line-height: 1.5; margin: 0; }
+.auth-modal .account-logout { margin-top: auto; padding-top: 28px; align-self: flex-start; font-size: 14px; }
+.auth-modal .account-actions { display: flex; flex-direction: column; align-items: flex-start; margin-top: auto; gap: 12px; }
+.auth-modal .account-actions .account-logout { margin-top: 0; }
+.auth-modal .account-admin { display: inline-flex; align-items: center; gap: 12px; }
+.auth-modal .account-admin svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+/* El equipo usa un perfil compacto, sin el espacio reservado para dirección y tarjetas. */
+.auth-modal .account-panel[data-account-kind="team"] { min-height: 0; }
+.auth-modal .account-panel[data-account-kind="team"] .account-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.auth-modal .account-panel[data-account-kind="team"] .account-details { padding: 32px; max-height: none; overflow: visible; }
+.auth-modal .account-panel[data-account-kind="team"] .account-heading h3 { margin-bottom: 12px; overflow-wrap: anywhere; }
+.auth-modal .account-role { display: inline-flex; align-items: center; border: 1px solid #e8a93a80; border-radius: 40px; padding: 5px 12px; color: #ffdb92; font-size: 12px; font-weight: 600; margin-bottom: 16px; }
+.auth-modal .account-panel[data-account-kind="team"] .account-heading .auth-intro { color: #d6e5ff; margin-bottom: 8px; }
+.auth-modal .account-panel[data-account-kind="team"] .account-email { color: #fff; margin-bottom: 26px; font-size: 13px; }
+.auth-modal .account-panel[data-account-kind="team"] .account-sidebar { padding: 32px; border-left: 1px solid #ffffff26; justify-content: center; }
+.auth-modal .account-panel[data-account-kind="team"] .account-sidebar > h3 { font-size: 1.6rem; line-height: 1.25; margin: 0; max-width: 240px; }
+.auth-modal .account-panel[data-account-kind="team"] .account-sidebar > p { color: #d6e5ff; font-size: 14px; margin: 14px 0 0; }
+.auth-modal .account-panel[data-account-kind="team"] .account-actions { width: 100%; margin-top: 24px; align-items: stretch; }
+.auth-modal .account-panel[data-account-kind="team"] .account-admin { justify-content: space-between; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--color-naranja-2-light); background: var(--color-naranja-2-light); color: var(--color-azul-2-dark); text-decoration: none; font-size: 14px; font-weight: 700; }
+.auth-modal .account-panel[data-account-kind="team"] .account-admin:hover { background: var(--color-naranja-1-light); }
+.auth-modal .account-panel[data-account-kind="team"] .account-logout { padding: 12px 16px; align-self: stretch; border: 1px solid #ffffff70; border-radius: 12px; text-decoration: none; font-size: 14px; text-align: center; }
+.auth-modal .account-panel[data-account-kind="team"] .account-logout:hover { background: #ffffff12; }
+.auth-modal .account-panel[data-account-kind="team"] :is(.account-admin, .account-logout):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.auth-modal .account-loading { padding: 48px 28px; }
+.auth-modal .account-retry { margin: 0 28px 28px; }
+.auth-modal button:disabled { opacity: .55; cursor: not-allowed; }
+.navbar [data-authenticated="true"] { position: relative; }
+.navbar [data-authenticated="true"]::after { content: ''; position: absolute; width: 8px; height: 8px; background: #167443; border: 2px solid #fff; border-radius: 50%; bottom: 4px; right: 4px; }
+@media (max-width: 767.98px) {
+    .auth-modal .account-layout { grid-template-columns: minmax(0, 1fr); }
+    .auth-modal .account-details { padding: 24px; max-height: none; overflow: visible; }
+    .auth-modal .account-sidebar { padding: 26px 24px; }
+    .auth-modal .account-sidebar > h3 { font-size: 1.5rem; }
+    .auth-modal .account-card-number { font-size: 17px; }
+    .auth-modal .account-panel[data-account-kind="team"] .account-layout { grid-template-columns: minmax(0, 1fr); }
+    .auth-modal .account-panel[data-account-kind="team"] .account-details { padding: 24px; }
+    .auth-modal .account-panel[data-account-kind="team"] .account-sidebar { padding: 24px; border-left: 0; border-top: 1px solid #ffffff26; }
+    .auth-modal .account-panel[data-account-kind="team"] .account-sidebar > h3 { max-width: none; font-size: 1.4rem; }
 }
 
 /* El registro conserva la transición del acceso y desplaza sus campos internamente. */

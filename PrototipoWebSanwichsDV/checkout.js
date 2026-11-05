@@ -70,7 +70,7 @@
     function renderSession(user) {
         const accountChanged = sessionUser?.id !== user?.id;
         sessionUser = user;
-        sessionConfirmed = Boolean(user);
+        sessionConfirmed = Boolean(user && user.role === 'client');
         document.querySelector('.checkout-account').classList.toggle('session-confirmed', sessionConfirmed);
         for (const id of ['checkoutDeliverySection', 'checkoutPaymentSection']) {
             const section = $(id);
@@ -119,26 +119,23 @@
 
     async function verifySession() {
         const request = ++sessionRequest;
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 6000);
         let user = null;
         try {
             // Contrato de integración: sesión confirmada por el backend, nunca por localStorage
             // ni por el envío del formulario. Respuesta: { authenticated: true,
             // user: { id, name, email, phone, address, commune, province, region } }.
             // La dirección alternativa solo pertenece al pedido; no modifica este perfil.
-            const response = await fetch('/api/v1/session', {
-                credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal
-            });
-            if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-                const data = await response.json();
+            {
+                const data = await window.SandwichApi.session();
+                if (!data) throw new Error('Respuesta de sesión inválida.');
                 const validId = typeof data.user?.id === 'string' ? data.user.id.trim().length > 0 : Number.isSafeInteger(data.user?.id) && data.user.id > 0;
-                if (data.authenticated === true && validId && typeof data.user.name === 'string' && data.user.name.trim()) user = data.user;
+                if (data.authenticated === true && validId && typeof data.user.name === 'string' && data.user.name.trim()) {
+                    const address = data.user.address;
+                    user = { ...data.user, address: address?.street || '', commune: address?.commune || '', province: address?.province || '', region: address?.region || '' };
+                }
             }
         } catch (_) {
             // Sin sesión válida o sin backend disponible, el checkout sigue bloqueado.
-        } finally {
-            clearTimeout(timeout);
         }
         if (request !== sessionRequest) return false;
         renderSession(user);
@@ -182,6 +179,7 @@
             $('checkoutLogin').focus();
             return;
         }
+        if (window.SandwichCheckout?.pending) { await window.SandwichCheckout.submit(); return; }
         const delivery = form.elements.deliveryMethod.value === 'delivery';
         const customAddress = delivery && form.elements.deliveryAddressMode.value === 'custom';
         if (delivery && !customAddress && !hasAccountAddress()) return;
@@ -196,9 +194,7 @@
         }
         if (!form.reportValidity()) return;
         // Aún no existe una pasarela: no enviar datos ni simular un pago aprobado.
-        $('checkoutStatus').textContent = 'Los datos del pedido están completos. El pago en línea aún no está disponible; no se ha realizado ningún cobro. Tu carrito se conserva.';
-        $('checkoutStatus').hidden = false;
-        $('checkoutStatus').focus();
+        await window.SandwichCheckout.submit();
     });
     form.querySelectorAll('input, textarea').forEach(input => input.addEventListener('input', () => input.setCustomValidity('')));
     window.addEventListener('pageshow', event => {

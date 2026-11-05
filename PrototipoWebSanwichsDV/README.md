@@ -1,5 +1,31 @@
 # SandwichDV - Prototipo E-Commerce (Front-End)
 
+## Backend inicial con MongoDB
+
+Ya existe una implementación de los **20 servicios S01–S20**, con MongoDB, sesiones, permisos y pruebas. El arranque normal ejecuta seis sistemas privados. El catálogo, las cuentas, la administración y el recorrido de cotización/pedido/inicio de pago del checkout están conectados.
+
+La [guía de ejecución y alcance del backend](documentacion/backend-fase-1.md) explica instalación, datos iniciales, cuentas locales, servicios, Webpay gratuito de pruebas, correo pendiente y brechas de la evaluación.
+
+La ampliación de [Mi cuenta y tarjetas](documentacion/cuenta-y-tarjetas.md) incorpora edición del nombre y dirección propios, cierre de sesión, teléfono chileno de nueve dígitos e inscripción/eliminación de una tarjeta con Oneclick en pruebas.
+
+El [catálogo dinámico e imágenes](documentacion/catalogo-dinamico.md) se construye exclusivamente con los productos de MongoDB. `Pedir.html` contiene los contenedores por categoría, sin fichas ni precios de productos escritos a mano.
+
+La [administración conectada](documentacion/admin-conectado.md) guarda productos, fotografías, visibilidad, disponibilidad y cuentas del equipo; consulta ventas, boletas y despacho reales. Los cambios del catálogo se reflejan en las otras pestañas de la tienda y se conserva el orden original de los productos.
+
+La [implementación del módulo 3 por fases](documentacion/modulo-3-implementacion-por-fases.md) explica los procesos privados, la autoridad de datos, la coordinación transaccional, los eventos, las reservas y los trabajos de integración. Conserva los nombres e identificadores originales. El correo y el emisor de boletas requieren configuración y permanecen deshabilitados para envíos externos.
+
+```powershell
+npm install
+npm run mongodb:start
+npm run db:seed
+npm run account:provision
+npm start
+```
+
+Abrir [SandwichDV local](http://127.0.0.1:3000/Pedir.html). Verificación: `npm test`. Las contraseñas locales están en `.local/acceso-local.txt`, excluido de Git. Usar el servidor Node para la integración, en lugar de Live Server o GitHub Pages.
+
+Los apartados siguientes describen el prototipo frontend original; el estado actual y las tareas pendientes se detallan en la guía anterior.
+
 Bienvenido al repositorio de **SandwichDV**, una aplicación web responsiva diseñada para la venta de sándwiches y wraps. Este proyecto es un prototipo Front-End construido para ofrecer una experiencia en dispositivos móviles y de escritorio.
 
 ## Informe de backend · Módulo 1
@@ -44,9 +70,9 @@ Este proyecto actualmente es una maqueta de interfaz de usuario (**Front-End**).
 
 Las siguientes funcionalidades son componentes visuales (**Placeholders**) que están maquetados y listos, pero su lógica de negocio queda destinada para una futura integración con un sistema **Back-End** (bases de datos, servidores de pago, autenticación):
 
-* 💳 **Botón "Ir a pagar" (Carrito)**: Actualmente no procesa pagos. A futuro, debe conectarse a pasarelas de pago como Transbank (Webpay), MercadoPago o Stripe.
-* 👤 **"Iniciar Sesión" y "Crear Cuenta"**: Formularios visuales. Requerirán una base de datos (SQL/NoSQL) y un sistema de autenticación (ej. JWT, Firebase o Node.js) para guardar historial de pedidos, direcciones y usuarios reales.
-* 📦 **Gestión de Inventario**: Los precios y nombres de los sándwiches y wraps están escritos directamente en el HTML. A futuro, el catálogo se consumirá dinámicamente desde una API.
+* **Botón "Ir a pagar" (Carrito)**: Actualmente no procesa pagos. A futuro, debe conectarse a pasarelas de pago como Transbank (Webpay), MercadoPago o Stripe.
+* **"Iniciar Sesión" y "Crear Cuenta"**: Formularios visuales. Requerirán una base de datos (SQL/NoSQL) y un sistema de autenticación (ej. JWT, Firebase o Node.js) para guardar historial de pedidos, direcciones y usuarios reales.
+* **Gestión de Inventario**: El catálogo y el panel administrativo usan los servicios de MongoDB para crear y editar productos, cargar fotografías y controlar visibilidad y disponibilidad.
 * ✉️ **Enlaces del Footer**: Los botones de "Trabaja con nosotros", "Contacto" y redes sociales redirigen a enlaces vacíos (`#`) por el momento.
 
 ---

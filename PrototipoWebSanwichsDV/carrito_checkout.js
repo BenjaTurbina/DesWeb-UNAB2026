@@ -12,9 +12,13 @@
     }
 
     function clean(item) {
-        const image = typeof item.image === 'string' && item.image.startsWith('imagenes/') &&
+        const image = typeof item.image === 'string' &&
+            (item.image.startsWith('imagenes/') || item.image.startsWith('/imagenes/') || /^\/media\/[a-f\d]{24}$/i.test(item.image)) &&
             !item.image.split('/').includes('..') ? item.image : '';
-        return { name: item.name.trim(), price: item.price, quantity: item.quantity, image };
+        const productId = /^[a-f\d]{24}$/i.test(item.productId || '') ? item.productId : undefined;
+        const promotionId = /^[a-f\d]{24}$/i.test(item.promotionId || '') ? item.promotionId : undefined;
+        const unitsPerItem = Number.isSafeInteger(item.unitsPerItem) && item.unitsPerItem >= 1 && item.unitsPerItem <= 99 ? item.unitsPerItem : 1;
+        return { name: item.name.trim(), price: item.price, quantity: item.quantity, image, productId, promotionId, unitsPerItem };
     }
 
     function read() {

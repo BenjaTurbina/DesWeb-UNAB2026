@@ -12,6 +12,20 @@
     const remember = modal.querySelector('#authRemember');
     const registerForm = modal.querySelector('#authRegisterForm');
     const birthdate = modal.querySelector('#auth-register-birthdate');
+    const phoneInput = modal.querySelector('#auth-register-phone');
+    const nationalPhone = value => {
+        let digits = value.replace(/\D/g, '');
+        if (digits.length > 9 && digits.startsWith('56')) digits = digits.slice(2);
+        return digits.slice(0, 9);
+    };
+    phoneInput.addEventListener('input', () => { phoneInput.value = nationalPhone(phoneInput.value); });
+    phoneInput.addEventListener('paste', event => {
+        const pasted = event.clipboardData?.getData('text');
+        if (!pasted) return;
+        event.preventDefault();
+        phoneInput.value = nationalPhone(pasted);
+        phoneInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     birthdate.max = today;
     const panels = {
@@ -38,6 +52,7 @@
         // Recalcula la posición si cambia la altura del modal.
         window.bootstrap?.Modal.getInstance(modal)?.handleUpdate();
     }
+    window.SandwichAuth = Object.freeze({ setView });
     modal.querySelectorAll('button[data-auth-view]').forEach(button => {
         button.addEventListener('click', () => setView(button.dataset.authView));
     });
@@ -77,9 +92,8 @@
             input.setCustomValidity(input.value ? '' : 'Completa este dato.');
         });
         const phone = modal.querySelector('#auth-register-phone');
-        const digits = phone.value.replace(/\D/g, '');
-        const validPhone = /^\+?[0-9 ()-]+$/.test(phone.value.trim()) && digits.length >= 8 && digits.length <= 15;
-        phone.setCustomValidity(validPhone ? '' : 'Escribe un número telefónico válido.');
+        const validPhone = /^[2-9]\d{8}$/.test(phone.value);
+        phone.setCustomValidity(validPhone ? '' : 'Escribe los 9 dígitos de tu teléfono chileno, sin el prefijo +56.');
         birthdate.setCustomValidity(birthdate.value && birthdate.value <= today ? '' : 'Selecciona una fecha de nacimiento válida.');
         return registerForm.reportValidity();
     }
@@ -122,7 +136,9 @@
             }
         });
     });
-    modal.addEventListener('shown.bs.modal', event => setView(event.relatedTarget?.dataset.authOpenView === 'register' ? 'register' : 'login'));
+    modal.addEventListener('shown.bs.modal', event => {
+        if (!window.SandwichAccount) setView(event.relatedTarget?.dataset.authOpenView === 'register' ? 'register' : 'login');
+    });
     modal.addEventListener('hidden.bs.modal', () => {
         modal.querySelectorAll('input[type="password"], .auth-password input').forEach(input => {
             input.value = '';
