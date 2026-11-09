@@ -1,0 +1,21 @@
+syntax = "proto3";
+package sandwichdv;
+// Datos que se intercambian al consultar y reservar productos.
+message StockLine { string product_id = 1; uint32 quantity = 2; }
+message CheckBulkStockRequest { repeated StockLine items = 1; string branch_id = 2; string transaction_ticket = 3; }
+message StockAvailability { string product_id = 1; string name = 2; double unit_price = 3; bool available = 4; }
+message CheckBulkStockResponse { repeated StockAvailability items = 1; bool all_available = 2; int64 verified_at_unix = 3; }
+message ReserveStockRequest { string quote_id = 1; string order_id = 2; string branch_id = 3; repeated StockLine items = 4; string transaction_ticket = 5; string idempotency_key = 6; string expires_at = 7; }
+message ReserveStockResponse { string reservation_id = 1; string status = 2; }
+// Datos para recibir los cambios de la cola de cocina.
+message QueueSubscriptionRequest { string branch_id = 1; string last_event_id = 2; }
+message KitchenEventResponse { string event_id = 1; string type = 2; string order_id = 3; string branch_id = 4; string number = 5; }
+// Operaciones de consulta y reserva del inventario.
+service InventoryService {
+  rpc CheckBulkStock(CheckBulkStockRequest) returns (CheckBulkStockResponse);
+  rpc ReserveStock(ReserveStockRequest) returns (ReserveStockResponse);
+}
+// Envío continuo de cambios en los pedidos de cocina.
+service DispatchService {
+  rpc StreamKitchenQueue(QueueSubscriptionRequest) returns (stream KitchenEventResponse);
+}

@@ -1,85 +1,82 @@
-# SandwichDV - Prototipo E-Commerce (Front-End)
+# SandwichDV
 
-## Backend inicial con MongoDB
+SandwichDV es una aplicación web para la venta de sándwiches, wraps y bebidas. Permite revisar el menú, seleccionar productos y realizar pedidos con retiro en sucursal o entrega a domicilio.
 
-Ya existe una implementación de los **20 servicios S01–S20**, con MongoDB, sesiones, permisos y pruebas. El arranque normal ejecuta seis sistemas privados. El catálogo, las cuentas, la administración y el recorrido de cotización/pedido/inicio de pago del checkout están conectados.
+El proyecto comenzó como una interfaz responsiva y se amplió con un backend y una base de datos. Actualmente incorpora cuentas de usuario, pagos de prueba y herramientas para administrar el restaurante.
 
-La [guía de ejecución y alcance del backend](documentacion/backend-fase-1.md) explica instalación, datos iniciales, cuentas locales, servicios, Webpay gratuito de pruebas, correo pendiente y brechas de la evaluación.
+## Características de la página
 
-La ampliación de [Mi cuenta y tarjetas](documentacion/cuenta-y-tarjetas.md) incorpora edición del nombre y dirección propios, cierre de sesión, teléfono chileno de nueve dígitos e inscripción/eliminación de una tarjeta con Oneclick en pruebas.
+- **Diseño responsivo:** navegación y contenido adaptados a dispositivos móviles y computadores.
+- **Catálogo dinámico:** productos, precios e imágenes obtenidos desde MongoDB. Los cambios de administración se reflejan en la tienda.
+- **Filtros del menú:** búsqueda por tipo de pan, proteína, estilo e ingredientes.
+- **Carrito de compras:** panel lateral para agregar, quitar y cambiar cantidades, con total e indicador de productos sincronizados con las tarjetas del menú.
+- **Promociones:** carrusel con acceso directo para agregar la oferta al carrito.
+- **Cuenta del cliente:** registro, verificación por correo, inicio y cierre de sesión, recuperación de contraseña y edición del nombre y la dirección.
+- **Pedidos y entrega:** selección de sucursal, retiro o delivery, validación de direcciones y cobertura de tres kilómetros alrededor del local.
+- **Pagos y tarjetas:** integración de prueba con Webpay y opciones para guardar o eliminar tarjetas de prueba mediante Transbank.
+- **Información del restaurante:** páginas de Nosotros y Sucursales, junto con el logo y favicon del sitio.
 
-El [catálogo dinámico e imágenes](documentacion/catalogo-dinamico.md) se construye exclusivamente con los productos de MongoDB. `Pedir.html` contiene los contenedores por categoría, sin fichas ni precios de productos escritos a mano.
+## Gestión del restaurante
 
-La [administración conectada](documentacion/admin-conectado.md) guarda productos, fotografías, visibilidad, disponibilidad y cuentas del equipo; consulta ventas, boletas y despacho reales. Los cambios del catálogo se reflejan en las otras pestañas de la tienda y se conserva el orden original de los productos.
+El administrador puede mantener productos, usuarios del equipo y clientes. El cajero dispone de un panel para consultar las ventas de su caja, revisar pagos y solicitar comprobantes. Despacho consulta los pedidos pagados, imprime las órdenes y registra la entrega o el retiro. El dueño puede revisar el catálogo y los reportes de ventas.
 
-La [implementación del módulo 3 por fases](documentacion/modulo-3-implementacion-por-fases.md) explica los procesos privados, la autoridad de datos, la coordinación transaccional, los eventos, las reservas y los trabajos de integración. Conserva los nombres e identificadores originales. El correo y el emisor de boletas requieren configuración y permanecen deshabilitados para envíos externos.
+Los comprobantes se generan automáticamente después de registrar la venta y su envío por correo se procesa en segundo plano. Los permisos de cada cuenta se comprueban en el backend.
+
+## Tecnologías utilizadas
+
+| Tecnología | Uso en el proyecto |
+|---|---|
+| HTML5 y CSS3 | Estructura de las páginas, estilos y adaptación visual. |
+| Bootstrap 5 | Grillas, navegación responsiva, carrusel, ventanas y paneles laterales. |
+| JavaScript | Filtros, carrito, formularios y comunicación con el backend. |
+| Node.js y Express | Ejecución del servidor y lógica de la aplicación. |
+| MongoDB | Almacenamiento de cuentas, productos, pedidos, pagos y comprobantes. |
+| REST, GraphQL y gRPC | APIs de la aplicación y comunicación entre las partes del backend. |
+| Nodemailer y Gmail | Envío de códigos de verificación, recuperación de cuenta y comprobantes. |
+| Geoapify | Validación de direcciones y obtención de coordenadas para comprobar la cobertura. |
+| Webpay Plus y Oneclick | Pagos e inscripción de tarjetas en el ambiente de integración de Transbank. |
+
+## Organización del proyecto
+
+| Carpeta | Contenido |
+|---|---|
+| `frontend/` | Tienda, cuenta, checkout, administración, caja, estilos e imágenes. |
+| `backend/` | Reglas del negocio, permisos, datos e integraciones. |
+| `scripts/` | Preparación de la base de datos, configuración y ejecución. |
+| `soporte/` | Pruebas, documentación y herramientas de revisión. |
+
+## Ejecutar el proyecto
+
+Se necesita Node.js compatible con las versiones indicadas en `package.json` y MongoDB Server. En una instalación nueva, ejecuta estos comandos desde PowerShell, dentro de la carpeta que contiene `package.json`:
 
 ```powershell
-npm install
+npm ci
 npm run mongodb:start
 npm run db:seed
 npm run account:provision
+```
+
+La carga inicial incorpora productos, sucursales y una promoción. La preparación de cuentas solicita las contraseñas del administrador y del cajero. Los clientes se registran desde la página.
+
+Para configurar Gmail y Geoapify antes de iniciar el servidor:
+
+```powershell
+npm run email:configure
+npm run geocoding:configure
+```
+
+Inicia la aplicación con:
+
+```powershell
 npm start
 ```
 
-Abrir [SandwichDV local](http://127.0.0.1:3000/Pedir.html). Verificación: `npm test`. Las contraseñas locales están en `.local/acceso-local.txt`, excluido de Git. Usar el servidor Node para la integración, en lugar de Live Server o GitHub Pages.
+Abre [la tienda](http://127.0.0.1:3000/Pedir.html). El acceso al panel de administración o caja aparece en Mi cuenta según el rol del usuario.
 
-Los apartados siguientes describen el prototipo frontend original; el estado actual y las tareas pendientes se detallan en la guía anterior.
+En los siguientes arranques basta con tener MongoDB disponible y ejecutar `npm start`. `npm run services:status` permite revisar el estado del sistema y `npm stop` detiene la aplicación conservando la base de datos. Las pruebas automatizadas se ejecutan con `npm test`.
 
-Bienvenido al repositorio de **SandwichDV**, una aplicación web responsiva diseñada para la venta de sándwiches y wraps. Este proyecto es un prototipo Front-End construido para ofrecer una experiencia en dispositivos móviles y de escritorio.
+## Alcance del proyecto
 
-## Informe de backend · Módulo 1
+La aplicación está preparada para demostración local. Los pagos y tarjetas utilizan el ambiente de pruebas de Transbank, y los comprobantes no tienen validez tributaria. El catálogo administra disponibilidad, sin llevar cantidades por sucursal. La cobertura de delivery compara coordenadas dentro del radio del local.
 
-El [informe principal de contratos](documentacion/modulo-1-informe-principal.md) organiza la entrega: matriz de veinte operaciones, trazabilidad con el caso, entradas, salidas, reglas, acceso y ejemplos JSON por contrato. Desde ese documento se accede a los anexos de parámetros y respuestas.
-
-## Diagrama UML · Módulo 2
-
-El [UML editable](documentacion/modulo-2-uml.drawio) contiene las clases, servicios, contratos y cardinalidades aprobados. La [guía del diagrama](documentacion/modulo-2-diagrama-uml.md) describe sus nueve hojas y enlaza los cinco pasos y el resumen para Word.
-
-## Tecnologías Utilizadas
-* **HTML5**: Estructura semántica.
-* **CSS3**: Estilos personalizados y variables de color.
-* **Bootstrap 5**: Framework de diseño para el sistema de grillas, carrusel, navbar responsivo, paneles (Offcanvas) y utilidades.
-* **JavaScript (Vanilla)**: Lógica de interacción, filtrado y carrito de compras.
-
----
-
-## Lógica de JavaScript (`acciones_pedir.js`)
-
-El corazón interactivo de la página se maneja a través del archivo `acciones_pedir.js`, el cual centraliza el estado de la aplicación. Aquí se encapsulan las funciones principales de manera sencilla:
-
-### 1. Sistema de Memoria Central
-* **`carrito = {}`**: Un objeto global que actúa como la "memoria" temporal de la página. Guarda qué productos elije el usuario, su precio y la cantidad.
-
-### 2. Motor de Filtros (`manejarFiltros`)
-* Actúa como un interruptor. Al seleccionar opciones (tipo de pan, proteína, ingredientes) y presionar "Aplicar filtros", el script lee las etiquetas (`badges`) de cada sándwich. Si el producto coincide con lo buscado, se mantiene en pantalla; si no, se oculta. Al volver a presionar el botón, se limpia la búsqueda y muestra todo el menú nuevamente.
-
-### 3. Gestión del Carrito de Compras
-* **`inicializarBotonesCarrito()`**: Cambia visualmente el botón "+" de las tarjetas a un selector dinámico de cantidad ("- 1 +") con una transición fluida, agregando el producto a la memoria.
-* **`renderizarCarrito()`**: Dibuja dinámicamente el panel lateral (Offcanvas). Multiplica precios, calcula el total general de la compra, y actualiza el **indicador numérico (globo rojo)** en el ícono del carrito en la barra de navegación.
-* **`sincronizarBotonTarjeta()` y `eliminarDelCarrito()`**: Mantienen la página conectada. Si sumas, restas o eliminas un producto desde el panel lateral del carrito, el botón original en la tienda se actualiza mágicamente para reflejar esa misma cantidad (o volver a su estado original de "+").
-
-### 4. Inyección de Promociones (`agregarPromo2x1`)
-* Permite que los botones del Carrusel principal (ej. "Pedir promoción 2x1") inyecte el producto directamente en el carrito y abran el panel lateral automáticamente para darle retroalimentación visual al usuario.
-
----
-
-##  Limitaciones y Trabajo Futuro (Back-End)
-
-Este proyecto actualmente es una maqueta de interfaz de usuario (**Front-End**). Esto significa que toda la información vive temporalmente en el navegador del usuario y se borra al recargar la página.
-
-Las siguientes funcionalidades son componentes visuales (**Placeholders**) que están maquetados y listos, pero su lógica de negocio queda destinada para una futura integración con un sistema **Back-End** (bases de datos, servidores de pago, autenticación):
-
-* **Botón "Ir a pagar" (Carrito)**: Actualmente no procesa pagos. A futuro, debe conectarse a pasarelas de pago como Transbank (Webpay), MercadoPago o Stripe.
-* **"Iniciar Sesión" y "Crear Cuenta"**: Formularios visuales. Requerirán una base de datos (SQL/NoSQL) y un sistema de autenticación (ej. JWT, Firebase o Node.js) para guardar historial de pedidos, direcciones y usuarios reales.
-* **Gestión de Inventario**: El catálogo y el panel administrativo usan los servicios de MongoDB para crear y editar productos, cargar fotografías y controlar visibilidad y disponibilidad.
-* ✉️ **Enlaces del Footer**: Los botones de "Trabaja con nosotros", "Contacto" y redes sociales redirigen a enlaces vacíos (`#`) por el momento.
-
----
-
-## 💻 Cómo visualizar el proyecto
-
-Puedes ver la versión en vivo del prototipo alojada en GitHub Pages haciendo clic en el siguiente enlace:
-👉 **[Ver SandwichDV en Vivo](https://benjaturbina.github.io/DesWeb-UNAB2026/PrototipoWebSanwichsDV/Pedir.html)**
-
-*(Si descargas el código fuente, se recomienda abrir el archivo `Pedir.html` utilizando la extensión **Live Server** en Visual Studio Code para el correcto funcionamiento de las importaciones y del sistema responsivo).*
+La [guía del backend](./backend/README.md) detalla la arquitectura, las cuentas de prueba, la configuración y las consideraciones de ejecución. La [guía de funciones](./soporte/documentacion/guia-operativa.md) reúne la documentación complementaria del proyecto.

@@ -1,3 +1,4 @@
+// Recibe el regreso de la inscripción de una tarjeta y permite continuar una inscripción pendiente.
 import express from 'express';
 import { finishEnrollment } from '../account/cards.js';
 import { sessionContext, requireRoles } from '../lib/security.js';
@@ -17,7 +18,7 @@ export function oneclickRoutes(app, dependencies) {
       const state = await finishEnrollment(dependencies, providerToken);
       res.redirect(303, `/Pedir.html?account=cards&card=${state === 'completed' ? 'added' : 'declined'}`);
     } catch (error) {
-      if (error.status && [409, 502, 503].includes(error.status)) return res.redirect(303, '/Pedir.html?account=cards&card=pending');
+      if (error.status && [409, 502, 503].includes(error.status)) return res.redirect(303, `/Pedir.html?account=cards&card=${error.code === 'ENROLLMENT_PROCESSING' ? 'pending' : 'declined'}`);
       throw error;
     }
   };

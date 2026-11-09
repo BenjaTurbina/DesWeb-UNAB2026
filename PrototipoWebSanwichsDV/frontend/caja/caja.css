@@ -1,0 +1,443 @@
+/* Menú y presentación del espacio de caja. */
+.cashier-sidebar {
+    background: var(--color-azul-2-dark);
+}
+
+.cashier-sidebar .brand {
+    font-size: 19px;
+}
+
+.cashier-work-note {
+    padding: 18px 0;
+    border-top: 1px solid #ffffff26;
+}
+
+.cashier-work-note > .icon {
+    color: #f4c36d;
+    width: 26px;
+    height: 26px;
+    margin-bottom: 10px;
+}
+
+.cashier-work-note strong {
+    display: block;
+    font-size: 14px;
+}
+
+.cashier-work-note p {
+    color: #bfd6e8;
+    line-height: 1.7;
+    font-size: 12px;
+    margin: 8px 0 0;
+}
+
+.cashier-main .topbar {
+    padding-bottom: 20px;
+}
+
+.cashier-scope {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-azul-2-dark);
+    font-weight: 600;
+}
+
+.cashier-scope .icon {
+    width: 17px;
+    height: 17px;
+}
+
+.cashier-main .page-heading {
+    padding: 30px 0 22px;
+}
+
+/* Controles para elegir la fecha de los movimientos. */
+.cashier-date-controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.cashier-date-controls label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 7px;
+    font-weight: 600;
+}
+
+.cashier-date-controls input {
+    padding: 10px 12px;
+    min-height: 41px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    font: inherit;
+    background: white;
+}
+
+.cashier-register {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+}
+
+.cashier-register-icon,
+.cashier-access-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #edf3fc;
+    color: var(--color-azul-2-dark);
+}
+
+.cashier-register strong {
+    font-size: 14px;
+}
+
+.cashier-register p {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.cashier-register > .status {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.cashier-access-icon {
+    margin-bottom: 24px;
+}
+
+.cashier-access-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cashier-metrics {
+    margin-bottom: 26px;
+}
+
+.cashier-metrics .metric > strong {
+    font-size: clamp(24px, 2.6vw, 34px);
+    overflow-wrap: anywhere;
+}
+
+.cashier-sales {
+    scroll-margin-top: 24px;
+}
+
+.cashier-sales .panel-heading {
+    align-items: center;
+}
+
+.cashier-sales h2 {
+    font-size: 21px;
+    letter-spacing: -0.5px;
+}
+
+.cashier-table-wrap {
+    overflow-x: auto;
+}
+
+/* Tabla de ventas, pagos y boletas de la caja. */
+.cashier-table {
+    width: 100%;
+    min-width: 700px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.cashier-table th {
+    background: var(--blue-soft);
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 13px 22px;
+    font-weight: 650;
+}
+
+.cashier-table td {
+    border-top: 1px solid var(--line);
+    padding: 20px 22px;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.cashier-table th:first-child {
+    width: 26%;
+}
+
+.cashier-table td > strong {
+    display: block;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    max-width: 180px;
+}
+
+.cashier-table td > small {
+    display: block;
+    color: var(--muted);
+    margin-top: 7px;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.cashier-table .cashier-total {
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+    color: var(--color-azul-2-dark);
+}
+
+.cashier-table td .status {
+    white-space: nowrap;
+}
+
+.cashier-table .cashier-order-cancelled {
+    color: #8b4600;
+    font-weight: 600;
+}
+
+.cashier-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    padding: 14px 22px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.cashier-pagination > div {
+    display: flex;
+    gap: 8px;
+}
+
+.cashier-empty {
+    text-align: center;
+    padding: 48px 24px 42px;
+}
+
+.cashier-empty > span {
+    display: inline-grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: var(--blue-soft);
+    color: var(--color-azul-2-dark);
+}
+
+.cashier-empty .icon {
+    width: 30px;
+    height: 30px;
+}
+
+.cashier-empty h3 {
+    font-size: 18px;
+    margin: 18px 0 10px;
+    color: var(--color-azul-2-dark);
+}
+
+.cashier-empty p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 430px;
+    margin: auto;
+}
+
+.cashier-message {
+    background: #fff6e4;
+    border: 1px solid #eace98;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 0 0 18px;
+    color: #654313;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.cashier-message[data-tone='success'] {
+    border-color: #b4d8d3;
+    color: #164e43;
+    background: #eef8f5;
+}
+
+.cashier-help {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 4px;
+    color: var(--muted);
+}
+
+.cashier-help > .icon {
+    margin-top: 2px;
+    color: var(--color-azul-2-dark);
+}
+
+.cashier-help p {
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.cashier-help strong {
+    color: var(--ink);
+}
+
+.cashier-footer {
+    color: var(--muted);
+    padding: 8px 0 24px;
+    font-size: 11px;
+}
+
+.cashier-shell button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 1100px) {
+    .cashier-main .page-heading {
+        flex-wrap: wrap;
+    }
+
+    .cashier-date-controls {
+        width: 100%;
+    }
+
+    .cashier-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .cashier-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .cashier-sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        padding: 18px 20px;
+    }
+
+    .cashier-sidebar .brand {
+        padding: 0;
+    }
+
+    .cashier-sidebar .brand img {
+        width: 38px;
+        height: 38px;
+    }
+
+    .cashier-sidebar .nav-caption,
+    .cashier-work-note {
+        display: none;
+    }
+
+    .cashier-sidebar .side-nav {
+        display: flex;
+        gap: 8px;
+        margin-top: 18px;
+    }
+
+    .cashier-sidebar .nav-item {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+
+    .cashier-sidebar .sidebar-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 0 0;
+    }
+
+    .cashier-sidebar .store-link {
+        padding: 0;
+        font-size: 12px;
+    }
+
+    .cashier-sidebar .store-link .icon,
+    .cashier-sidebar .avatar {
+        display: none;
+    }
+
+    .cashier-sidebar .admin-profile {
+        padding: 0;
+        border: 0;
+    }
+
+    .cashier-main {
+        padding: 20px 18px 0;
+    }
+
+    .cashier-date-controls {
+        flex-wrap: wrap;
+    }
+
+    .cashier-date-controls > div {
+        flex: 1;
+        min-width: 145px;
+    }
+
+    .cashier-date-controls input {
+        width: 100%;
+    }
+
+    .cashier-register {
+        padding: 16px;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .cashier-register > div {
+        flex: 1;
+        min-width: 140px;
+    }
+
+    .cashier-register > .status {
+        margin-left: 54px;
+    }
+
+    .cashier-metrics {
+        gap: 12px;
+    }
+
+    .cashier-metrics .metric {
+        padding: 16px;
+    }
+
+    .cashier-metrics .metric-icon {
+        display: none;
+    }
+
+    .cashier-sales .panel-heading {
+        padding: 20px 18px;
+        flex-wrap: wrap;
+    }
+
+    .cashier-pagination {
+        flex-wrap: wrap;
+    }
+
+    .cashier-table td,
+    .cashier-table th {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+}

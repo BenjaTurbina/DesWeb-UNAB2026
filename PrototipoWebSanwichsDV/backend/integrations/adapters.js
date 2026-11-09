@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { ApiError, ensure } from '../lib/errors.js';
 import { startWebpay, verifyWebpay } from './webpay.js';
+import { createHash } from 'node:crypto';
 
-// Este contrato pertenece a nuestros adaptadores. No presupone la API de una pasarela.
+// Reúne las llamadas a los proveedores de correo, pagos y boletas.
 async function call(prefix, operation, body, schema) {
   const endpoint = process.env[`${prefix}_ADAPTER_URL`];
   const secret = process.env[`${prefix}_ADAPTER_TOKEN`];
@@ -29,6 +30,8 @@ const paymentVerification = z.object({ reference: z.string(), status: z.enum(['p
 export const adapters = {
   issueReceipt: body => call('RECEIPT', 'issue', body, z.object({ number: z.string().min(1), documentUrl: z.url().refine(value => value.startsWith('https:')), issuedAt: z.iso.datetime() })),
   paymentConfigured: () => process.env.PAYMENT_PROVIDER === 'webpay_integration' || Boolean(process.env.PAYMENT_ADAPTER_URL && process.env.PAYMENT_ADAPTER_TOKEN),
+  paymentStartRecovery: () => process.env.PAYMENT_PROVIDER === 'webpay_integration' ? 'redirect_only' : process.env.PAYMENT_START_IDEMPOTENT === 'true' ? 'idempotent' : 'manual',
+  paymentStartProvider: () => process.env.PAYMENT_PROVIDER === 'webpay_integration' ? 'webpay_integration' : 'adapter:' + createHash('sha256').update(process.env.PAYMENT_ADAPTER_URL || '').digest('hex'),
   async startPayment(payment) {
     if (process.env.PAYMENT_PROVIDER === 'webpay_integration') return startWebpay(payment);
     const value = await call('PAYMENT', 'start', { paymentId: payment._id.toHexString(), orderId: payment.orderId.toHexString(), amount: payment.amount, currency: payment.currency, method: payment.paymentMethod, idempotencyKey: payment._id.toHexString() }, paymentStart);
@@ -42,5 +45,8 @@ export const adapters = {
     if (!process.env.EMAIL_ADAPTER_URL) return { result: 'unknown', exists: null, active: null };
     return call('EMAIL', 'validate', { email }, z.object({ result: z.enum(['valid', 'invalid', 'unknown']), exists: z.boolean().nullable(), active: z.boolean().nullable() }).refine(v => v.result !== 'valid' || (v.exists === true && v.active === true)));
   },
-  geocode: address => call('GEOCODING', 'locate', { address, country: 'CL' }, z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), commune: z.string(), province: z.string(), region: z.string(), verified: z.literal(true) }))
+  geocode: address => {
+    ensure(process.env.GEOCODING_ADAPTER_URL && process.env.GEOCODING_ADAPTER_TOKEN,422,'DELIVERY_LOCATION_REQUIRED','Valida tu dirección en Mi cuenta, o valida una dirección alternativa para este pedido.');
+    return call('GEOCODING', 'locate', { address, country: 'CL' }, z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), commune: z.string(), province: z.string(), region: z.string(), verified: z.literal(true) }));
+  }
 };

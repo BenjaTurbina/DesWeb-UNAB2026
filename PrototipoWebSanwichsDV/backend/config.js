@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Reúne la configuración del servidor y usa valores locales cuando no hay variables definidas.
 export const config = {
   production: process.env.NODE_ENV === 'production',
   host: process.env.HOST || '127.0.0.1',

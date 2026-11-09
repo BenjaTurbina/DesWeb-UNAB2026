@@ -1,5 +1,4 @@
-/* Interfaz de acceso. Integración visual: conectar auth:submit a tu backend.
-   No se almacenan contraseñas ni se simula un inicio de sesión. */
+// Interfaz de acceso.
 (() => {
     'use strict';
     const modal = document.getElementById('perfilModal');
@@ -125,8 +124,8 @@
                     else localStorage.removeItem('sandwichdv.rememberedEmail');
                 } catch (_) {}
             }
-            // Un controlador externo puede escuchar este evento y llamar
-            // preventDefault() para reemplazar el aviso por su conexión al servidor.
+            // Envía los datos al controlador que realiza la solicitud al servidor.
+            // El aviso local se usa si ningún controlador atiende el formulario.
             const request = new CustomEvent('auth:submit', {
                 bubbles: true, cancelable: true, detail: { action: view, data, form }
             });

@@ -1,29 +1,47 @@
 {
   "name": "sandwichdv",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "^22.0.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env scripts/start-systems.js",
     "dev": "node --env-file-if-exists=.env --watch-path=backend scripts/start-systems.js",
     "start:single": "node --env-file-if-exists=.env backend/server.js",
     "services:status": "node --env-file-if-exists=.env scripts/systems-status.js",
+    "integration:secrets": "node --env-file-if-exists=.env scripts/integration-secrets.js",
     "stock:set": "node --env-file-if-exists=.env scripts/set-stock.js",
     "mongodb:start": "node scripts/mongodb-local.js",
     "db:seed": "node --env-file-if-exists=.env scripts/seed.js",
     "account:provision": "node --env-file-if-exists=.env scripts/provision-account.js",
-    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 backend/test/*.test.js"
+    "account:verify": "node --env-file-if-exists=.env scripts/verify-account.js",
+    "account:password": "node --env-file-if-exists=.env scripts/reset-local-password.js",
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 soporte/pruebas/*.test.js",
+    "stop": "node --env-file-if-exists=.env scripts/stop-systems.js",
+    "test:load": "node --env-file-if-exists=.env soporte/herramientas/load-test.js",
+    "docs:contracts": "node soporte/herramientas/document-contracts.js",
+    "audit:structure": "node soporte/herramientas/audit-structure.js",
+    "email:configure": "node --env-file-if-exists=.env scripts/configure-gmail.js",
+    "email:check": "node --env-file-if-exists=.env scripts/check-gmail.js",
+    "geocoding:configure": "node --env-file-if-exists=.env scripts/configure-geocoding.js",
+    "geocoding:status": "node --env-file-if-exists=.env scripts/check-geocoding.js"
   },
   "dependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1",
+    "@node-rs/argon2": "2.2.2",
     "cookie-parser": "^1.4.7",
+    "dataloader": "2.2.3",
     "express": "^5.1.0",
     "express-rate-limit": "^8.2.0",
+    "graphql": "17.1.0",
     "helmet": "^8.1.0",
     "luxon": "^3.7.2",
     "mongodb": "^6.21.0",
+    "node-forge": "1.4.3",
+    "nodemailer": "10.3.1",
     "sharp": "^0.35.5",
     "zod": "^4.1.12"
   },

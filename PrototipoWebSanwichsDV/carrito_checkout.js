@@ -1,5 +1,4 @@
-/* Solo conserva el resumen del carrito durante esta pestaña.
-   No almacena datos personales ni de pago. El backend debe recalcular importes. */
+// Solo conserva el resumen del carrito durante esta pestaña.
 (() => {
     'use strict';
     const key = 'sandwichdv.checkoutCart';

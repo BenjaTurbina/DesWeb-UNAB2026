@@ -4,22 +4,17 @@ import { ensure } from '../lib/errors.js';
 import { oid } from '../lib/validation.js';
 import { fingerprint } from '../lib/idempotency.js';
 import { requireRoles } from '../lib/security.js';
+import { deliveryLocation, branchDistance } from './locations.js';
 
 export async function ownOrder(ctx, orderId, session) {
   const order = await ctx.db.collection('orders').findOne({ _id: oid(orderId) }, { session });
   ensure(order && (order.clientId.equals(ctx.user._id) || ctx.user.role === 'administrator'), 404, 'RESOURCE_NOT_FOUND', 'El pedido no está disponible.');
   return order;
 }
-function distance(a, b) {
-  const rad = x => x * Math.PI / 180;
-  const deltaLat = rad(a.latitude - b.latitude), deltaLng = rad(a.longitude - b.longitude);
-  const value = Math.sin(deltaLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(deltaLng / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
-}
-const normalized = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 export async function calculateQuote(ctx, input, session) {
   requireRoles(ctx, ['client']);
   const items = [];
+  // Usa los precios del catálogo y aplica solamente las promociones vigentes.
   for (const line of input.items) {
     const product = await ctx.db.collection('products').findOne({ _id: oid(line.productId), visible: true, available: true }, { session });
     ensure(product, 409, 'PRODUCT_UNAVAILABLE', 'Un producto ya no está disponible.');
@@ -43,17 +38,24 @@ export async function calculateQuote(ctx, input, session) {
     ensure(address, 422, 'VALIDATION_ERROR', 'Necesitas una dirección de entrega.');
     // La geolocalización se resuelve antes de la transacción y se reusa solo en esta petición.
     const addressKey = fingerprint(address);
-    const location = ctx.locations?.get(addressKey) || await ctx.adapters.geocode(address);
+    const location = ctx.locations?.get(addressKey) || await deliveryLocation(ctx,address,session);
     ctx.locations ??= new Map(); ctx.locations.set(addressKey, location);
-    ensure(['commune', 'province', 'region'].every(key => normalized(location[key]) === normalized(address[key])), 422, 'VALIDATION_ERROR', 'La comuna, provincia y región no corresponden a la dirección.');
-    const branches = await ctx.db.collection('branches').find({ active: true, deliveryEnabled: true }, { session }).toArray();
-    const candidates = branches.map(branch => ({ branch, km: distance(location, branch) })).filter(v => v.km <= v.branch.deliveryRadiusKm).sort((a, b) => a.km - b.km);
+    const branches = await ctx.db.collection('branches').find({ active: true, deliveryEnabled: true,...(input.branchId?{_id:oid(input.branchId)}:{}) }, { session }).toArray();
+    ensure(!input.branchId || branches.length,422,'REFERENCE_INVALID','La sucursal seleccionada no está habilitada para delivery.');
+    // Filtra los locales con cobertura y selecciona el más cercano entre los disponibles.
+    const candidates = branches.map(branch => branchDistance(location,branch)).filter(value=>value.km<=value.radiusKm+1e-9).sort((a,b)=>a.km-b.km);
     ensure(candidates.length, 422, 'OUTSIDE_DELIVERY_AREA', 'La dirección está fuera del radio de delivery de 3 km.');
     const { branch, km } = candidates[0];
-    delivery = { method: 'delivery', branchId: branch._id, branchName: branch.name, addressSource: input.addressSource, address, distanceKm: Math.round(km * 1000) / 1000, covered: true, fee: 0 };
+    const officialAddress=location.basis==='geoapify'?{...address,coordinates:{latitude:location.latitude,longitude:location.longitude,source:'geoapify',confirmed:true},validationLabel:location.label}:address;
+    delivery = { method: 'delivery', branchId: branch._id, branchName: branch.name, addressSource: input.addressSource, address:officialAddress, distanceKm: Math.round(km * 1000) / 1000, covered: true, fee: 0, ...(['customer_coordinates','geoapify'].includes(location.basis)?{locationBasis:location.basis,coordinates:{latitude:location.latitude,longitude:location.longitude}}:{}) };
   }
   const subtotal = items.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
-  for (const line of items) {
+  // Revisa las unidades disponibles en la sucursal antes de confirmar los montos.
+  if(ctx.dependencies?.checkStock) {
+    const checked=await ctx.dependencies.checkStock({items,branchId:delivery.branchId,ticket:session?.ticket});
+    ensure(checked.items?.length===items.length && checked.items.every((line,index)=>line.product_id===items[index].productId.toHexString() && line.available),409,'OUT_OF_STOCK','La sucursal no dispone de las unidades solicitadas.');
+    ensure(checked.items.every((line,index)=>line.unit_price===items[index].unitPrice),409,'QUOTE_CHANGED','Los precios cambiaron; vuelve a cotizar.');
+  } else for (const line of items) {
     const level = await ctx.db.collection('inventoryLevels').findOne({ _id: `${delivery.branchId}:${line.productId}` }, { session });
     ensure(!level || level.quantity >= line.quantity, 409, 'OUT_OF_STOCK', 'La sucursal no dispone de las unidades solicitadas.');
   }

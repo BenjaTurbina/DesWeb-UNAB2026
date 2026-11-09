@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ventas, pagos y boletas de tu caja en SandwichDV.">
+    <title>Mi caja · SandwichDV</title>
+    <link rel="icon" type="image/jpeg" href="/imagenes/Temples%20Empresa/logo.jpg">
+    <link rel="stylesheet" href="/compartido/admin.css">
+    <link rel="stylesheet" href="/caja/caja.css">
+    <script src="/compartido/api.js" defer></script>
+    <script src="/caja/caja.js" defer></script>
+</head>
+<body>
+    <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="c-register" viewBox="0 0 24 24"><path d="M4 12h16l1 8H3l1-8ZM7 12V4h10v8M10 7h4M7 16h.01M10 16h.01M13 16h.01M16 16h1"/></symbol>
+        <symbol id="c-receipt" viewBox="0 0 24 24"><path d="M5 3h14v19l-3.5-2-3.5 2-3.5-2L5 22V3ZM9 7h6M9 11h6M9 15h3"/></symbol>
+        <symbol id="c-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+        <symbol id="c-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+        <symbol id="c-money" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/></symbol>
+        <symbol id="c-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+        <symbol id="c-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></symbol>
+    </svg>
+    <a class="skip-link" href="#contenidoCaja">Saltar al contenido</a>
+    <!-- Formulario y avisos para comprobar el acceso del cajero. -->
+    <section id="cashierAccess" class="admin-access" aria-labelledby="cashierAccessTitle">
+        <div class="panel">
+            <span class="cashier-access-icon"><svg class="icon" aria-hidden="true"><use href="#c-register"/></svg></span>
+            <p class="eyebrow">SANDWICHDV · CAJA VIRTUAL</p><h1 id="cashierAccessTitle">Acceso a mi caja</h1>
+            <p id="cashierAccessStatus" role="status">Comprobando tu sesión…</p>
+            <form id="cashierLogin" hidden>
+                <div class="field"><label for="cashierEmail">Correo electrónico</label><input id="cashierEmail" type="email" autocomplete="username" required maxlength="254"></div>
+                <div class="field"><label for="cashierPassword">Contraseña</label><input id="cashierPassword" type="password" autocomplete="current-password" required maxlength="128"></div>
+                <button type="submit" class="button button-primary">Iniciar sesión</button>
+            </form>
+            <div class="cashier-access-actions"><button id="cashierAccessRetry" type="button" class="button button-white" hidden>Volver a intentar</button><button id="cashierAccessLogout" type="button" class="button button-white" hidden>Cerrar sesión</button></div>
+            <a class="text-button" href="/Pedir.html">Volver a la tienda</a>
+        </div>
+    </section>
+    <!-- Espacio de trabajo con el resumen de caja y sus movimientos. -->
+    <div class="admin-shell cashier-shell" id="cashierShell" hidden inert>
+        <aside class="sidebar cashier-sidebar" aria-label="Caja virtual">
+            <a class="brand" href="#resumenCaja" aria-label="SandwichDV, inicio de mi caja"><img src="/imagenes/Temples Empresa/logo.jpg" alt="" width="48" height="48"><span>Sandwich<span class="brand-accent">DV</span><small>CAJA VIRTUAL</small></span></a>
+            <p class="nav-caption">Mi espacio de trabajo</p>
+            <nav class="side-nav" aria-label="Secciones de caja">
+                <a class="nav-item is-current" href="#resumenCaja"><svg class="icon" aria-hidden="true"><use href="#c-grid"/></svg>Resumen de caja</a>
+                <a class="nav-item" href="#ventasCaja"><svg class="icon" aria-hidden="true"><use href="#c-receipt"/></svg>Ventas y boletas</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <div class="cashier-work-note"><svg class="icon" aria-hidden="true"><use href="#c-register"/></svg><strong>Tu caja, al día.</strong><p>Revisa los pagos de tus ventas y acompaña cada una con su boleta.</p></div>
+                <a class="store-link" href="/Pedir.html">Volver a la tienda<svg class="icon" aria-hidden="true"><use href="#c-arrow"/></svg></a>
+                <div class="admin-profile"><span class="avatar"><svg class="icon" aria-hidden="true"><use href="#c-register"/></svg></span><span><strong id="cashierName"></strong><small>Cajero virtual</small><button id="cashierLogout" type="button" class="text-button">Cerrar sesión</button></span></div>
+            </div>
+        </aside>
+        <main id="contenidoCaja" class="main-content cashier-main">
+            <div class="content-wrap">
+                <div class="topbar"><span><a href="/Pedir.html">Tienda</a><span class="breadcrumb-divider">/</span>Mi caja</span><span class="cashier-scope"><svg class="icon" aria-hidden="true"><use href="#c-register"/></svg>Ventas de tu caja</span></div>
+                <section id="resumenCaja" aria-labelledby="cashierTitle">
+                    <header class="page-heading"><div><p class="eyebrow">SANDWICHDV · VENTAS Y COBROS</p><h1 id="cashierTitle">Mi caja</h1><p>Cada venta, en su lugar.</p></div><div class="cashier-date-controls"><div><label for="cashierDate">Fecha de las ventas</label><input type="date" id="cashierDate" required></div><button id="cashierToday" type="button" class="button button-white">Hoy</button><button id="cashierRefresh" type="button" class="button button-primary">Actualizar</button></div></header>
+                    <div class="cashier-register panel"><span class="cashier-register-icon"><svg class="icon" aria-hidden="true"><use href="#c-register"/></svg></span><div><strong id="cashierRegisterName">Consultando tu caja…</strong><p id="cashierRegisterDescription">Las ventas se vinculan a la cuenta que las registró.</p></div><span id="cashierRegisterState" class="status status-pending">Consultando</span></div>
+                    <div class="metrics-grid cashier-metrics">
+                        <article class="metric metric-revenue"><div class="metric-top"><span>Total cobrado</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#c-money"/></svg></span></div><strong id="cashierCollected">—</strong><small>Pagos registrados · CLP</small></article>
+                        <article class="metric"><div class="metric-top"><span>Ventas registradas</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#c-register"/></svg></span></div><strong id="cashierSalesCount">—</strong><small>Asociadas a tu cuenta</small></article>
+                        <article class="metric"><div class="metric-top"><span>Boletas pendientes</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#c-clock"/></svg></span></div><strong id="cashierPendingCount">—</strong><small>Por emitir</small></article>
+                        <article class="metric"><div class="metric-top"><span>Boletas emitidas</span><span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#c-check"/></svg></span></div><strong id="cashierIssuedCount">—</strong><small>Documentos disponibles</small></article>
+                    </div>
+                </section>
+                <p id="cashierStatus" class="cashier-message" role="status" hidden></p>
+                <p id="cashierCancellationNote" class="cashier-message" hidden>El total cobrado incluye pagos de ventas anuladas. La anulación no confirma una devolución del dinero.</p>
+                <section id="ventasCaja" class="panel cashier-sales" aria-labelledby="cashierSalesTitle" aria-busy="true">
+                    <div class="panel-heading"><div><p class="eyebrow">MOVIMIENTOS DEL DÍA</p><h2 id="cashierSalesTitle">Ventas y boletas</h2><p class="section-description">El estado de cada pago y su documento, en un mismo lugar.</p></div><span id="cashierResultCount" class="small-pill">Consultando…</span></div>
+                    <div class="cashier-table-wrap" id="cashierTableWrap" hidden><table class="cashier-table"><caption class="sr-only">Ventas asignadas a tu cuenta, estado del pago y boleta</caption><thead><tr><th scope="col">Venta</th><th scope="col">Pago</th><th scope="col">Total</th><th scope="col">Boleta</th><th scope="col">Acción</th></tr></thead><tbody id="cashierRows"></tbody></table></div>
+                    <div id="cashierEmpty" class="cashier-empty" hidden><span><svg class="icon" aria-hidden="true"><use href="#c-receipt"/></svg></span><h3>Todavía no hay ventas para esta fecha</h3><p>Las ventas aparecen cuando la pasarela confirma sus pagos y se registran en tu caja.</p></div>
+                    <div class="cashier-pagination"><span id="cashierPageLabel">Consultando movimientos…</span><div><button id="cashierPrevious" type="button" class="button button-white button-small" disabled>Anterior</button><button id="cashierNext" type="button" class="button button-white button-small" disabled>Siguiente</button></div></div>
+                </section>
+                <aside class="cashier-help"><svg class="icon" aria-hidden="true"><use href="#c-receipt"/></svg><p><strong>De la venta a la boleta.</strong> Puedes solicitar la emisión de una venta con pago aprobado. El número y el documento aparecerán cuando la boleta sea emitida.</p></aside>
+                <footer class="cashier-footer">SandwichDV · Caja virtual</footer>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

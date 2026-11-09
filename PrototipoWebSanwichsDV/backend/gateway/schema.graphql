@@ -1,0 +1,27 @@
+
+      # Datos del catálogo y su paginación.
+      type ProductImage { url: String! }
+      type Product { id: ID!, name: String!, description: String!, price: Float!, category: String!, tags: [String!]!, available: Boolean!, image: ProductImage! }
+      type PageInfo { page: Int!, limit: Int!, total: Int!, totalPages: Int! }
+      type CatalogResult { data: [Product!]!, meta: PageInfo! }
+      # Productos, entrega y pago que se muestran en el resumen del pedido.
+      type OrderItem { productId: ID!, name: String!, quantity: Int!, unitPrice: Float!, discount: Float!, lineTotal: Float!, imageUrl: String, description: String, category: String, tags: [String!] }
+      type Totals { subtotal: Float!, discount: Float!, deliveryFee: Float!, total: Float!, currency: String! }
+      type Delivery { method: String!, branchId: ID, branchName: String, distanceKm: Float, covered: Boolean, fee: Float, addressSummary: String }
+      type PaymentSummary { status: String!, provider: String!, transactionDate: String }
+      type Order { id: ID!, number: String!, status: String!, items: [OrderItem!]!, totals: Totals!, delivery: Delivery!, receivedAt: String!, payment: PaymentSummary }
+      # Datos que necesita cocina para preparar los pedidos.
+      type KitchenItem { name: String!, quantity: Int!, tags: [String!]! }
+      type KitchenOrder { orderId: ID!, number: String!, receivedAt: String!, elapsedMinutes: Int!, deliveryMethod: String!, customerName: String!, destinationSummary: String!, items: [KitchenItem!]!, paymentStatus: String! }
+      type KitchenQueue { data: [KitchenOrder!]!, meta: PageInfo! }
+      # Totales y documentos que se consultan en los reportes de ventas.
+      type ReportPeriod { from: String!, to: String!, timeZone: String! }
+      type ReportSummary { validSalesCount: Int!, issuedReceiptsCount: Int!, collectedTotal: Float!, netCollected: Float!, commercialSalesTotal: Float!, refundedTotal: Float!, averageValidSale: Float! }
+      type BestSeller { productId: ID!, name: String!, quantity: Int! }
+      type RecentSale { saleId: ID!, orderId: ID!, total: Float!, settledAt: String! }
+      type ReportBucket { bucket: String!, amount: Float!, salesCount: Int! }
+      type ReportDocument { id: ID!, number: String!, orderId: ID!, issuedAt: String!, total: Float!, purchaseStatus: String! }
+      type SalesReport { period: ReportPeriod!, summary: ReportSummary!, bestSeller: BestSeller, recentSales: [RecentSale!]!, series: [ReportBucket!]!, documents: [ReportDocument!]!, documentsLimited: Boolean!, documentPagination: PageInfo! }
+      # Consultas disponibles para las pantallas de la aplicación.
+      type Query { catalog(category: String, q: String, page: Int = 1, limit: Int = 20): CatalogResult, order(orderId: ID!): Order, orderSummary(orderId: ID!): Order, kitchenQueue(branchId: ID, date: String, limit: Int!, page: Int = 1): KitchenQueue, salesReport(from: String!, to: String!, documentsPage: Int, documentsLimit: Int): SalesReport }
+    

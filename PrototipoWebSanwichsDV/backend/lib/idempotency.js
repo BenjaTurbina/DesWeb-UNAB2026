@@ -12,6 +12,7 @@ function canonical(value) {
   return value;
 }
 export function fingerprint(value) { return createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex'); }
+// La misma clave y los mismos datos devuelven la respuesta guardada, sin repetir la operación.
 export async function idempotent(ctx, service, payload, work) {
   const key = parse(z.uuidv4(), ctx.req.get('Idempotency-Key'), 'header');
   const actor = ctx.serviceIdentity || ctx.user._id.toHexString();

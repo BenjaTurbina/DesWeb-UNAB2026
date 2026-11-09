@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es" class="pagina-pedir">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/publico/styles.css">
+    <script src="/publico/catalogo_loading.js"></script>
+    <script src="/cliente/carrito_checkout.js"></script>
+    <script src="/publico/acciones_pedir.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <title>SandwichDV - Pedir</title>
+    <link rel="icon" type="image/jpeg" href="/imagenes/Temples%20Empresa/logo.jpg">
+</head>
+<body>
+   <!-- Barra de navegación de la página. -->
+    <nav class="navbar navbar-expand-lg shadow-sm sticky-top">
+        <div class="container-fluid">
+            
+            <!-- Logo y enlace al inicio. -->
+
+            <img src="/imagenes/Temples Empresa/logo.jpg" alt="SandwichDV" height="80" class="d-inline-block align-text-top logo_empresa">
+            
+            <!-- Botones de carrito y acceso a la cuenta. -->
+            <div class="d-flex align-items-center order-lg-3 ms-auto gap-1 gap-lg-3">
+                
+                <!-- Botón para abrir el carrito. -->
+                <button class="btn p-2 d-flex align-items-center justify-content-center text-dark position-relative" type="button" aria-label="Ver carrito" data-bs-toggle="offcanvas" data-bs-target="#carritoOffcanvas">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="50" height="30" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM3.102 4l1.313 7h8.17l1.313-7H3.102zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                    </svg>
+                    <span id="contador-carrito" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 0.75rem; padding: 0.35em 0.65em;">
+                        0
+                    </span>
+                </button>
+
+                <!-- Botón para abrir el acceso o el perfil de la cuenta. -->
+                <button class="btn p-2 d-flex align-items-center justify-content-center" type="button" aria-label="Perfil de usuario" data-bs-toggle="modal" data-bs-target="#perfilModal">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+                    </svg>
+                </button>
+
+                <button class="navbar-toggler border-0 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#menuNavegacion" aria-controls="menuNavegacion" aria-expanded="false" aria-label="Alternar navegación">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+            </div>
+
+            <!-- Enlaces a las páginas principales. -->
+            <div class="collapse navbar-collapse order-lg-2" id="menuNavegacion">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 fw-semibold gap-lg-5 text-center mt-3 mt-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/Pedir.html">PEDIR</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/nosotros.html">NOSOTROS</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/sucursales.html">SUCURSALES</a>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+    </nav>
+
+    <!-- Paneles del carrito y de la cuenta. -->
+
+        <!-- Panel con los productos agregados al carrito. -->
+        <div class="offcanvas offcanvas-end bg-white" tabindex="-1" id="carritoOffcanvas" aria-labelledby="carritoOffcanvasLabel">
+            <div class="offcanvas-header border-bottom">
+                <h5 class="offcanvas-title fw-bold" id="carritoOffcanvasLabel">Mi Carrito</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column">
+
+                <div id="contenido-carrito" class="flex-grow-1">
+                    <p class="text-muted text-center mt-5">Tu carrito está vacío.</p>
+                </div>
+            
+                <div class="mt-auto border-top pt-3">
+                    <div class="d-flex justify-content-between fw-bold mb-3">
+                        <span>Total:</span>
+                        <span>$ 0</span>
+                    </div>
+                    <button type="button" class="btn btn-dark w-100 rounded-pill fw-semibold py-2" id="btnIrPagar" disabled>Ir a pagar</button>
+                    <p id="checkoutCartError" class="small text-danger mt-2 mb-0" role="alert" hidden>No pudimos conservar el carrito. Permite el almacenamiento de esta página e inténtalo nuevamente.</p>
+                </div>
+            </div>
+        </div>
+        <!-- Formularios de acceso, registro y recuperación de contraseña. -->
+        <div class="modal fade auth-modal" id="perfilModal" tabindex="-1" aria-labelledby="perfilModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header auth-header">
+                        <h2 class="modal-title" id="perfilModalLabel">Mi cuenta</h2>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="auth-card" id="authCard" data-auth-view="login">
+                            <section class="auth-form-panel auth-login" aria-labelledby="auth-login-title">
+                                <form id="authLoginForm">
+                                    <h3 id="auth-login-title">Iniciar sesión</h3>
+                                    <p class="auth-intro">Vuelve por tus favoritos.</p>
+                                    <div class="auth-field"><label for="auth-login-email">Correo electrónico</label><input id="auth-login-email" name="auth-login-email" type="email" autocomplete="username" required ></div><div class="auth-field"><label for="auth-login-password">Contraseña</label><div class="auth-password"><input id="auth-login-password" name="auth-login-password" type="password" autocomplete="current-password" required ><button type="button" class="auth-reveal" data-auth-password="auth-login-password" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button></div></div>
+                                    <label class="auth-remember"><input type="checkbox" id="authRemember"> Recordar mi correo</label>
+                                    <button type="button" class="auth-link" data-auth-view="reset">¿Olvidaste tu contraseña?</button>
+                                    <button type="submit" class="auth-submit">Iniciar sesión</button>
+                                    <p class="auth-mobile-switch">¿No tienes cuenta? <button type="button" class="auth-link" data-auth-view="register">Crear cuenta</button></p>
+                                </form>
+                            </section>
+                            <section class="auth-form-panel auth-register" aria-labelledby="auth-register-title" inert aria-hidden="true">
+                                <form id="authRegisterForm" method="post">
+                                    <h3 id="auth-register-title">Crear cuenta</h3>
+                                    <p class="auth-intro">Completa tus datos para identificar tus pedidos.</p>
+                                    <div class="auth-register-grid">
+
+                                        <div class="auth-field"><label for="auth-register-run">RUN</label><input id="auth-register-run" name="auth-register-run" type="text" placeholder="123456785" maxlength="12" autocomplete="off" required aria-describedby="auth-run-help"><small id="auth-run-help">Sin puntos ni guion. Incluye el dígito verificador.</small></div>
+                                        <div class="auth-field"><label for="auth-register-birthdate">Fecha de nacimiento</label><input id="auth-register-birthdate" name="auth-register-birthdate" type="date" autocomplete="bday" required></div>
+                                        <div class="auth-field auth-field-wide"><label for="auth-register-name">Nombre completo</label><input id="auth-register-name" name="auth-register-name" type="text" autocomplete="name" minlength="3" maxlength="100" required></div>
+                                        <div class="auth-field auth-field-wide"><label for="auth-register-address">Dirección</label><input id="auth-register-address" name="auth-register-address" type="text" autocomplete="street-address" maxlength="160" required></div>
+                                        <div class="auth-field"><label for="auth-register-commune">Comuna</label><input id="auth-register-commune" name="auth-register-commune" type="text" autocomplete="address-level3" maxlength="80" required></div>
+                                        <div class="auth-field"><label for="auth-register-province">Provincia</label><input id="auth-register-province" name="auth-register-province" type="text" autocomplete="address-level2" maxlength="80" required></div>
+                                        <div class="auth-field auth-field-wide"><label for="auth-register-region">Región</label><input id="auth-register-region" name="auth-register-region" type="text" autocomplete="address-level1" maxlength="80" required></div>
+                                        <div class="auth-field"><label for="auth-register-sex">Sexo</label><select id="auth-register-sex" name="auth-register-sex" required><option value="">Selecciona</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="no_informado">Prefiero no informar</option></select></div>
+                                        <div class="auth-field"><label for="auth-register-phone">Número telefónico</label><div class="auth-phone"><span aria-hidden="true">+56</span><input id="auth-register-phone" name="auth-register-phone" type="tel" autocomplete="tel-national" inputmode="numeric" minlength="9" maxlength="9" pattern="[2-9][0-9]{8}" placeholder="912345678" aria-describedby="auth-phone-help" required></div><small id="auth-phone-help">Ingresa los 9 dígitos de tu teléfono en Chile.</small></div>
+                                        <div class="auth-field auth-field-wide"><label for="auth-register-email">Correo electrónico</label><input id="auth-register-email" name="auth-register-email" type="email" autocomplete="email" maxlength="254" required></div>
+                                        <div class="auth-field auth-field-wide"><label for="auth-register-password">Contraseña</label><div class="auth-password"><input id="auth-register-password" name="auth-register-password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="auth-password-help auth-strength-text"><button type="button" class="auth-reveal" data-auth-password="auth-register-password" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button></div></div>
+                                    </div>
+                                    <small id="auth-password-help">Usa al menos 8 caracteres.</small>
+                                    <div class="auth-strength" role="progressbar" aria-label="Fortaleza de la contraseña" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span></span></div>
+                                    <small id="auth-strength-text" aria-live="polite">Fortaleza de la contraseña</small>
+                                    <button type="submit" class="auth-submit">Crear cuenta</button>
+                                    <p class="auth-mobile-switch">¿Ya tienes cuenta? <button type="button" class="auth-link" data-auth-view="login">Iniciar sesión</button></p>
+                                </form>
+                            </section>
+                            <aside class="auth-overlay-container">
+                                <div class="auth-overlay">
+                                    <div class="auth-overlay-panel auth-overlay-left" inert aria-hidden="true">
+                                        <span class="auth-brand">SANDWICHDV</span>
+                                        <h3>¿Ya tienes una cuenta?</h3>
+                                        <p>Inicia sesión y continúa con tu próximo pedido.</p>
+                                        <button type="button" class="auth-ghost" data-auth-view="login">Iniciar sesión</button>
+                                    </div>
+                                    <div class="auth-overlay-panel auth-overlay-right">
+                                        <span class="auth-brand">SANDWICHDV</span>
+                                        <h3>¿Aun no tienes cuenta?</h3>
+                                        <p>Crea tu cuenta para guardar tus favoritos y disfrutar de cada pedido.</p>
+                                        <button type="button" class="auth-ghost" data-auth-view="register">Crear cuenta</button>
+                                    </div>
+                                </div>
+                            </aside>
+                            <section class="auth-reset" hidden aria-labelledby="auth-reset-title">
+                                <form id="authResetForm">
+                                    <h3 id="auth-reset-title">Recuperar contraseña</h3>
+                                    <p class="auth-intro">Ingresa el correo asociado a tu cuenta.</p>
+                                    <div class="auth-field"><label for="auth-reset-email">Correo electrónico</label><input id="auth-reset-email" name="auth-reset-email" type="email" autocomplete="email" required ></div>
+                                    <button type="submit" class="auth-submit">Solicitar recuperación</button>
+                                    <button type="button" class="auth-link" data-auth-view="login">Volver al inicio de sesión</button>
+                                </form>
+                            </section>
+                        </div>
+                        <p id="authStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <!-- Contenido principal del catálogo. -->
+    <main class="bloque_fondo py-4">
+
+    <!-- Carrusel con las promociones de la tienda. -->
+        <div class="container mt-4 mb-2" id="Sandiwch">
+            <div id="carruselPromociones" class="carousel slide rounded-4 overflow-hidden shadow-sm" data-bs-ride="carousel">
+                
+                <div class="carousel-indicators">
+                    <button type="button" data-bs-target="#carruselPromociones" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Promo 1"></button>
+                    <button type="button" data-bs-target="#carruselPromociones" data-bs-slide-to="1" aria-label="Promo 2"></button>
+                    <button type="button" data-bs-target="#carruselPromociones" data-bs-slide-to="2" aria-label="Promo 3"></button>
+                </div>
+                
+                <!-- Contenido de cada promoción del carrusel. -->
+                <div class="carousel-inner">
+                    
+                    <!-- Slide 1: Promocion Clasica -->
+                    <div class="carousel-item active">
+                        <div class="w-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-4" style="min-height: 280px; background: linear-gradient(45deg, #8C4500, #D35400);">
+                            <h2 class="fw-bold display-6 mb-2">¡Martes de 2x1!</h2>
+                            <p class="fs-5 mb-4">Lleva dos Churrascos Italianos y paga solo uno.</p>
+                            <button class="btn btn-light rounded-pill px-4 fw-bold text-dark shadow-sm text-nowrap" id ="btnPromo2x1">Pedir promoción</button>
+                        </div>
+                    </div>
+
+                    <!-- Slide 2: Nuevo Producto -->
+                    <div class="carousel-item">
+                        <div class="w-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-4" style="min-height: 280px; background: linear-gradient(45deg, #27ae60, #1abc9c);">
+                            <h2 class="fw-bold display-6 mb-2">Nuevo: Not Burger</h2>
+                            <p class="fs-5 mb-4">Descubre nuestra nueva opción 100% plant-based en masa madre.</p>
+                            <a href="#producto-699cae622da251201f860d9d" class="btn btn-light rounded-pill px-4 fw-bold text-dark shadow-sm text-nowrap">Descubrir</a>
+                        </div>
+                    </div>
+                    
+                    <!-- Slide 3: Promo UNAB-->
+                    <div class="carousel-item">
+                        <!-- Imagen de fondo -->
+                        <img src="/imagenes/Carrusel/images.jfif" class="d-block w-100 object-fit-cover" style="height: 280px;" alt="Combo Estudiantes UNAB">
+                        
+                        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-center px-4" style="background-color: rgba(0, 0, 0, 0.6);">
+                            <h2 class="fw-bold display-6 mb-2">Combo Estudiantes UNAB</h2>
+                            <p class="fs-5 mb-4">Muestra tu credencial universitaria y obtén una bebida gratis con tu sándwich.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="carousel-control-prev" type="button" data-bs-target="#carruselPromociones" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                </button>
+
+                <button class="carousel-control-next" type="button" data-bs-target="#carruselPromociones" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="row g-4 py-4">
+
+                <!-- Panel de Filtros -->
+                <aside class="col-xl-3 d-none d-xl-block">
+                    <!-- Contenedor de filtros -->
+                    <div id="panelFiltrosMobile">
+                        <div class="Panel_filtro rounded-4 shadow-sm p-4 h-100">
+                            <h5 class="fw-bold mb-4 d-none d-lg-block">Filtros</h5>
+                            
+                            <!-- Un solo apartado abierto a la vez, conservando las opciones seleccionadas. -->
+                                <div class="accordion d-flex flex-column gap-3" id="acordeonFiltros">
+                                    
+                                    <!-- 1. El Pan -->
+                                    <div class="accordion-item border-0 rounded-3 overflow-hidden shadow-sm">
+                                        <h2 class="accordion-header">
+                                            <button class="filtro_seccion accordion-button collapsed fw-semibold px-3" type="button" data-bs-toggle="collapse" data-bs-target="#panPan" aria-expanded="false" aria-controls="panPan">
+                                                Tipo de Pan
+                                            </button>
+                                        </h2>
+                                        <div id="panPan" class="accordion-collapse collapse" data-bs-parent="#acordeonFiltros">
+                                            <div class="accordion-body px-3">
+                                                <p class="text-uppercase small fw-semibold mb-1">Clásicos</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="panFrica"><label class="form-check-label" for="panFrica">Pan Frica</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="marraqueta"><label class="form-check-label" for="marraqueta">Marraqueta</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="hallulla"><label class="form-check-label" for="hallulla">Hallulla</label></div>
+                        
+                                                <p class="text-uppercase small fw-semibold mb-1 mt-3">Especiales</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="ciabatta"><label class="form-check-label" for="ciabatta">Ciabatta</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="baguette"><label class="form-check-label" for="baguette">Baguette</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="masaMadre"><label class="form-check-label" for="masaMadre">Masa Madre</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="focaccia"><label class="form-check-label" for="focaccia">Focaccia</label></div>
+                        
+                                                <p class="text-uppercase small fw-semibold mb-1 mt-3">Ligeros</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="pita"><label class="form-check-label" for="pita">Pan Pita</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="molde"><label class="form-check-label" for="molde">Pan de Molde</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="wrap"><label class="form-check-label" for="wrap">Wrap/Tortilla</label></div>
+                        
+                                                <p class="text-uppercase small fw-semibold mb-1 mt-3">Dietéticos</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="sinGlutenPan"><label class="form-check-label" for="sinGlutenPan">Sin Gluten</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="panKeto"><label class="form-check-label" for="panKeto">Pan Keto</label></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 2. La Proteína -->
+                                    <div class="accordion-item border-0 rounded-3 overflow-hidden shadow-sm">
+                                        <h2 class="accordion-header">
+                                            <button class="filtro_seccion accordion-button collapsed fw-semibold px-3" type="button" data-bs-toggle="collapse" data-bs-target="#panProteina" aria-expanded="false" aria-controls="panProteina">
+                                                Tipo de Proteína
+                                            </button>
+                                        </h2>
+                                        <div id="panProteina" class="accordion-collapse collapse" data-bs-parent="#acordeonFiltros">
+                                            <div class="accordion-body px-3">
+                                                <p class="text-uppercase text-muted small fw-semibold mb-1">Vacuno</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="churrasco"><label class="form-check-label" for="churrasco">Churrasco</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="mechada"><label class="form-check-label" for="mechada">Mechada</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="hamburguesaRes"><label class="form-check-label" for="hamburguesaRes">Hamburguesa de Res</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="asiento"><label class="form-check-label" for="asiento">Asiento</label></div>
+                        
+                                                <p class="text-uppercase text-muted small fw-semibold mb-1 mt-3">Cerdo</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="lomito"><label class="form-check-label" for="lomito">Lomito</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="arrollado"><label class="form-check-label" for="arrollado">Arrollado</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="bacon"><label class="form-check-label" for="bacon">Tocino/Bacon</label></div>
+                        
+                                                <p class="text-uppercase text-muted small fw-semibold mb-1 mt-3">Pollo / Ave</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="pechuga"><label class="form-check-label" for="pechuga">Pollo</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="crispy"><label class="form-check-label" for="crispy">Pollo Crispy</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="aveDesmenuzada"><label class="form-check-label" for="aveDesmenuzada">Ave desmenuzada</label></div>
+                        
+                                                <p class="text-uppercase text-muted small fw-semibold mb-1 mt-3">Del Mar</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="atun"><label class="form-check-label" for="atun">Atún</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="salmon"><label class="form-check-label" for="salmon">Salmón ahumado</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="pescadoFrito"><label class="form-check-label" for="pescadoFrito">Pescado frito</label></div>
+                        
+                                                <p class="text-uppercase text-muted small fw-semibold mb-1 mt-3">Plant-Based</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="hamburguesaSoya"><label class="form-check-label" for="hamburguesaSoya">Hamburguesa de Soya</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="notMeat"><label class="form-check-label" for="notMeat">Not Meat</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="falafel"><label class="form-check-label" for="falafel">Falafel</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="tofu"><label class="form-check-label" for="tofu">Tofu</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="seitan"><label class="form-check-label" for="seitan">Seitán</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="croquetaLegumbres"><label class="form-check-label" for="croquetaLegumbres">Croqueta de Legumbres</label></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. Estilos Clásicos -->
+                                    <div class="accordion-item border-0 rounded-3 overflow-hidden shadow-sm">
+                                        <h2 class="accordion-header">
+                                            <button class="filtro_seccion accordion-button collapsed fw-semibold px-3" type="button" data-bs-toggle="collapse" data-bs-target="#panEstilos" aria-expanded="false" aria-controls="panEstilos">
+                                                Estilos de Sandwich
+                                            </button>
+                                        </h2>
+                                        <div id="panEstilos" class="accordion-collapse collapse" data-bs-parent="#acordeonFiltros">
+                                            <div class="accordion-body px-3">
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="italiano"><label class="form-check-label" for="italiano">Italiano</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="chacarero"><label class="form-check-label" for="chacarero">Chacarero</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="luco"><label class="form-check-label" for="luco">Luco</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="aLoPobre"><label class="form-check-label" for="aLoPobre">A lo Pobre</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="barrosJarpa"><label class="form-check-label" for="barrosJarpa">Barros Jarpa / Ali</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="chemilico"><label class="form-check-label" for="chemilico">Chemilico</label></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 4. Ingredientes Clave -->
+                                    <div class="accordion-item border-0 rounded-3 overflow-hidden shadow-sm">
+                                        <h2 class="accordion-header">
+                                            <button class="filtro_seccion accordion-button collapsed fw-semibold px-3" type="button" data-bs-toggle="collapse" data-bs-target="#panIngredientes" aria-expanded="false" aria-controls="panIngredientes">
+                                                Por Ingredientes
+                                            </button>
+                                        </h2>
+                                        <div id="panIngredientes" class="accordion-collapse collapse" data-bs-parent="#acordeonFiltros">
+                                            <div class="accordion-body px-3 Filtro_opciones">
+                                                <p class="text-uppercase text-muted small fw-semibold mb-1">Vegetales</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="palta"><label class="form-check-label" for="palta">Palta</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="tomate"><label class="form-check-label" for="tomate">Tomate</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="lechuga"><label class="form-check-label" for="lechuga">Lechuga</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="cebolla"><label class="form-check-label" for="cebolla">Cebolla</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="porotosVerdes"><label class="form-check-label" for="porotosVerdes">Porotos verdes</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="pepinillos"><label class="form-check-label" for="pepinillos">Pepinillos</label></div>
+                        
+                                                <p class="text-uppercase text-muted small fw-semibold mb-1 mt-3">Quesos</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="quesoGouda"><label class="form-check-label" for="quesoGouda">Queso Gouda/Fundido</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="cheddar"><label class="form-check-label" for="cheddar">Cheddar</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="quesoCrema"><label class="form-check-label" for="quesoCrema">Queso Crema</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="quesoAzul"><label class="form-check-label" for="quesoAzul">Queso Azul</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="quesoVegano"><label class="form-check-label" for="quesoVegano">Queso Vegano</label></div>
+                        
+                                                <p class="text-uppercase text-muted small fw-semibold mb-1 mt-3">Extras</p>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="huevoFrito"><label class="form-check-label" for="huevoFrito">Huevo frito</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="champinones"><label class="form-check-label" for="champinones">Champiñones</label></div>
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" id="jalapenos"><label class="form-check-label" for="jalapenos">Jalapeños / Ají verde</label></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>                
+                           <a href="#Sandiwch" class="btn w-100 mt-4 text-dark rounded-pill" id ="btnAplicarFiltros"> Aplicar filtros </a>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Catálogo que se completa con los productos recibidos del servidor. -->
+                <section class="col-xl-9" id="catalogoProductos">
+                    <nav class="categorias-pedido" aria-label="Categorías del menú">
+                        <a class="categoria-pedido" href="#categoria-sandwiches" aria-current="location">Sándwiches</a>
+                        <a class="categoria-pedido" href="#categoria-wraps">Wraps</a>
+                        <a class="categoria-pedido" href="#categoria-bebidas">Bebidas</a>
+                    </nav>
+                    <template id="productoSkeleton">
+                        <div class="product-skeleton" aria-hidden="true">
+                            <span class="skeleton-block skeleton-image"></span>
+                            <div class="skeleton-body">
+                                <span class="skeleton-block skeleton-title"></span>
+                                <span class="skeleton-block skeleton-line"></span>
+                                <span class="skeleton-block skeleton-line skeleton-line-short"></span>
+                                <div class="skeleton-bottom">
+                                    <span class="skeleton-block skeleton-price"></span>
+                                    <span class="skeleton-block skeleton-button"></span>
+                                </div>
+                            </div>
+                            <div class="skeleton-tags">
+                                <span class="skeleton-block"></span>
+                                <span class="skeleton-block"></span>
+                                <span class="skeleton-block"></span>
+                            </div>
+                        </div>
+                    </template>
+                    <div id="catalogoEstado" class="alert alert-light">
+                        <p id="catalogoMensaje" class="mb-0" role="status">Cargando productos…</p>
+                        <button id="catalogoReintentar" type="button" class="btn btn-dark mt-2" hidden>Volver a intentar</button>
+                    </div>
+                    <noscript><p class="alert alert-warning">Activa JavaScript para consultar el catálogo.</p></noscript>
+                    <div class="Panel_pedido rounded-4 shadow-sm p-4">
+                        <h2 class="fw-bold mb-4 categoria-titulo" id="categoria-sandwiches" tabindex="-1">Sándwiches</h2>
+                        <div class="row row-cols-1 g-4 pedido-grid" data-product-category="sandwiches" data-skeleton-count="8"></div>
+
+                        <h2 class="fw-bold mb-4 mt-5 categoria-titulo" id="categoria-wraps" tabindex="-1">Wraps</h2>
+                        <div class="row row-cols-1 g-4 pedido-grid mb-5" data-product-category="wraps" data-skeleton-count="3"></div>
+
+                        <h2 class="fw-bold mb-4 mt-5 categoria-titulo" id="categoria-bebidas" tabindex="-1">Bebidas</h2>
+                        <div class="row row-cols-1 row-cols-md-2 g-3" data-product-category="drinks" data-skeleton-count="6"></div>
+                    </div>
+                    </section>
+                </div>
+            </div>
+    </main>
+
+    <!-- Pie de página con enlaces y datos de contacto. -->
+        <footer class="footer-oscuro text-white pt-5 pb-4 mt-auto">
+            <div class="container">
+                <div class="row gy-4">
+                    
+                    <div class="col-12 col-md-3 d-flex justify-content-center justify-content-md-start align-items-center">
+                        <img src="/imagenes/Temples Empresa/logo.jpg" alt="SandwichDV" class="footer-logo bg-white shadow-sm">
+                    </div>
+
+                    <div class="col-12 col-md-3 text-center text-md-start">
+                        <h5 class="fw-bold mb-3">Conócenos</h5>
+                        <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                            <li><a href="/sucursales.html" class="text-white text-decoration-none footer-link">Sucursales</a></li>
+                            <li><a href="/nosotros.html" class="text-white text-decoration-none footer-link">Nuestra historia</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="col-12 col-md-3 text-center text-md-start">
+                        <h5 class="fw-bold mb-3">Redes sociales</h5>
+                        <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                            <li><a href="https://www.instagram.com" class="text-white text-decoration-none footer-link">Instagram</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="col-12 col-md-3 text-center text-md-start">
+                        <h5 class="fw-bold mb-3">Mi cuenta</h5>
+                        <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                            <li><a href="/Pedir.html" class="text-white text-decoration-none footer-link">Pedir</a></li>
+                            <li><a href="#perfilModal" data-bs-toggle="modal" data-bs-target="#perfilModal" class="text-white text-decoration-none footer-link">Iniciar sesión</a></li>
+                        </ul>
+                    </div>
+                    
+                </div>
+            </div>
+        </footer>
+    
+    <script src="/compartido/api.js" defer></script>
+    <script src="/compartido/auth_pedir.js" defer></script>
+    <script src="/compartido/ubicacion.js" defer></script>
+    <script src="/compartido/cuenta.js" defer></script>
+    <script src="/compartido/integracion_backend.js" defer></script>
+</body>
+</html>

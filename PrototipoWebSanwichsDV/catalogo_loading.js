@@ -1,4 +1,3 @@
-/* Catálogo público: MongoDB → API → tarjetas. Sin productos de respaldo en el navegador. */
 (() => {
     'use strict';
     const root = document.documentElement;
@@ -75,7 +74,7 @@
                 revealCard(card);
                 resolve();
             };
-            // Una imagen lenta no bloquea los botones del catálogo.
+            // Termina la espera de la imagen después de diez segundos para habilitar la tarjeta.
             const timeout = setTimeout(finish, 10000);
             image.addEventListener('load', finish, { once: true });
             image.addEventListener('error', () => {
@@ -131,7 +130,7 @@
             try {
                 const products = []; let stale = false;
                 try { window.SandwichCatalogContext = (await window.SandwichApi.catalogContext()).data; window.actualizarPromo2x1?.(); } catch { window.SandwichCatalogContext = null; }
-                // Consultar todas las páginas evita perder productos al superar el límite de S01.
+                // Consulta todas las páginas para mostrar también los productos que no llegaron en la primera respuesta.
                 let page = 1, totalPages = 1;
                 do {
                     const response = await window.SandwichApi.products({ limit: 100, page, available: true });

@@ -19,6 +19,7 @@ export async function seed(db) {
   }
   await Promise.all(writes);
   await prepareCatalogOrder(db);
+  // Agrega las sucursales iniciales si todavía no están guardadas.
   const branches = [
     { slug: 'recoleta', name: 'Recoleta · Casa Matriz', street: 'Av. Recoleta 450', commune: 'Recoleta', latitude: -33.42761, longitude: -70.6467278 },
     { slug: 'providencia', name: 'Providencia', street: 'Av. Providencia 1240', commune: 'Providencia', latitude: -33.4288998, longitude: -70.6208661 },
@@ -28,6 +29,7 @@ export async function seed(db) {
     const { street, commune, ...data } = branch;
     await db.collection('branches').updateOne({ _id: stableId(`branch:${branch.slug}`) }, { $setOnInsert: { ...data, address: { street, commune, province: 'Santiago', region: 'Metropolitana de Santiago' }, active: true, pickupEnabled: true, deliveryEnabled: true, deliveryRadiusKm: 3 } }, { upsert: true });
   }
+  // Prepara la promoción inicial usando el producto guardado en el catálogo.
   const product = await db.collection('products').findOne({ _id: stableId('html:3') });
   await db.collection('promotions').updateOne({ _id: stableId('promo:2x1') }, { $setOnInsert: { name: 'Martes 2x1 Churrasco Italiano', productId: product._id, active: true, weekday: 2, startsAt: new Date('2026-01-01T00:00:00Z'), endsAt: new Date('2030-01-01T00:00:00Z'), requiredUnits: 2, chargedUnits: 1 } }, { upsert: true });
   return { products: initialProducts.length, branches: branches.length };

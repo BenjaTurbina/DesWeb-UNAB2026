@@ -1,3 +1,4 @@
+// Prepara las respuestas y los errores que comparten las operaciones del servidor.
 export class ApiError extends Error {
   constructor(status, code, message, fields = []) {
     super(message); Object.assign(this, { status, code, fields });

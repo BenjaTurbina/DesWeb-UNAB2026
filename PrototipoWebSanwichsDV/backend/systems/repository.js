@@ -1,5 +1,5 @@
 import { collectionOwner, physicalCollection } from './registry.js';
-import { ensure } from '../lib/errors.js';
+import { ensure, ApiError } from '../lib/errors.js';
 
 const reads = new Set(['findOne','find','countDocuments']);
 const methods = new Set([...reads,'insertOne','updateOne','updateMany','findOneAndUpdate','deleteOne','deleteMany']);
@@ -11,8 +11,9 @@ function sessionArguments(args) {
   });
   return { values, ticket };
 }
+// Envía cada consulta al servicio responsable de la colección, en lugar de abrir MongoDB aquí.
 export function remoteDatabase(actor, transport) {
-  const db = { databaseName: process.env.MONGODB_DATABASE || 'sandwichdv', collection(collection) {
+  const db = { isRemoteRepository: true, databaseName: process.env.MONGODB_DATABASE || 'sandwichdv', collection(collection) {
     const owner = collectionOwner(collection, actor);
     ensure(owner, 500, 'COLLECTION_OWNER_MISSING', 'La colección no tiene responsable.');
     const execute = async (method, args, cursor) => {
@@ -33,10 +34,12 @@ export function remoteDatabase(actor, transport) {
   } };
   return db;
 }
+// Coordina el inicio, la confirmación y la cancelación de las transacciones con almacenamiento.
 export function remoteClient(transport) {
   return { startSession() {
     const session = { ticket: null, async withTransaction(work) {
-      for (let attempt = 0; attempt < 5; attempt++) {
+      const startedAt = Date.now();
+      for (let attempt = 0; attempt < 10; attempt++) {
         session.ticket = await transport.rpc('storage', '/internal/transaction', { operation: 'begin' });
         try {
           const result = await work();
@@ -47,7 +50,15 @@ export function remoteClient(transport) {
           return result;
         } catch (error) {
           await transport.rpc('storage', '/internal/transaction', { operation: 'abort', ticket: session.ticket }).catch(() => {});
-          if (attempt < 4 && (error.hasErrorLabel?.('TransientTransactionError') || error.code === 112)) continue;
+          await transport.rpc('storage', '/internal/transaction', { operation: 'end', ticket: session.ticket }).catch(() => {});
+          session.ticket = null;
+          if (error.hasErrorLabel?.('TransientTransactionError') || error.code === 112) {
+            if (attempt < 9 && Date.now() - startedAt < 8000) {
+              await new Promise(resolve => setTimeout(resolve, Math.min(200, 10 * 2 ** attempt) + Math.floor(Math.random() * 20)));
+              continue;
+            }
+            throw new ApiError(409, 'TRANSACTION_BUSY', 'Hay otras operaciones simultáneas. Reintenta con la misma solicitud.');
+          }
           throw error;
         }
       }

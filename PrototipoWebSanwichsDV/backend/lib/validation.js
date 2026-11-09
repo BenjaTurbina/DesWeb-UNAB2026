@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { ObjectId } from 'mongodb';
 import { ApiError } from './errors.js';
 
+// Define las reglas de los campos antes de usar los datos que llegan a la API.
 export const text = (min, max) => z.string().trim().min(min).max(max).refine(v => !/[<>\u0000-\u0008]/.test(v), 'Usa texto sin etiquetas HTML.');
 export const id = z.string().regex(/^[a-f\d]{24}$/i, 'Identificador inválido.');
 export const email = z.email().max(254).transform(v => v.toLowerCase());
@@ -11,7 +12,11 @@ export const chileanPhone = z.string().trim().transform(value => value.replace(/
 export const roles = ['administrator', 'cashier', 'dispatch', 'owner'];
 export const category = z.enum(['sandwiches', 'wraps', 'drinks']);
 export const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => DateTime.fromISO(v, { zone: 'America/Santiago' }).isValid, 'Fecha inválida.');
-export const address = z.strictObject({ street: text(5, 160), apartment: text(1, 60).optional(), commune: text(2, 80), province: text(2, 80), region: text(2, 80), notes: text(1, 200).optional() });
+export const deliveryCoordinates = z.strictObject({
+  latitude:z.number().finite().min(-90).max(90),longitude:z.number().finite().min(-180).max(180),
+  confirmed:z.literal(true),source:z.enum(['manual','device','geoapify']).default('manual'),accuracyMeters:z.number().finite().nonnegative().max(100000).optional()
+});
+export const address = z.strictObject({ street: text(5, 160), apartment: text(1, 60).optional(), commune: text(2, 80), province: text(2, 80), region: text(2, 80), notes: text(1, 200).optional(),coordinates:deliveryCoordinates.optional(),validationId:z.string().regex(/^[a-f\d]{64}$/).optional(),validationConfirmed:z.literal(true).optional(),validationLabel:text(1,600).optional() });
 export const userEditable = z.strictObject({ name: text(3, 100), email, role: z.enum(roles), active: z.boolean() });
 export const productEditable = z.strictObject({
   name: text(3, 60), description: text(5, 280), price: z.number().int().min(100).max(1000000), category,
@@ -19,6 +24,7 @@ export const productEditable = z.strictObject({
   visible: z.boolean(), available: z.boolean(),
   image: z.union([z.strictObject({ id }), z.strictObject({ mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/avif']), dataBase64: z.string().min(4).max(6990510) })])
 });
+// Calcula el dígito verificador y lo compara con el RUN ingresado.
 export function validRun(value) {
   if (!/^[0-9]{1,8}-[0-9K]$/.test(value)) return false;
   const [body, dv] = value.split('-');
@@ -34,13 +40,14 @@ export const registration = z.strictObject({
   sex: z.enum(['female', 'male', 'not_specified']), email, password,
   phone: chileanPhone, address
 });
+// Comprueba que los datos de sucursal y dirección correspondan a retiro o delivery.
 export const quoteInput = z.strictObject({
   items: z.array(z.strictObject({ productId: id, quantity: z.number().int().min(1).max(99), promotionId: id.optional() })).min(1).max(100).refine(v => new Set(v.map(i => i.productId)).size === v.length, 'No repitas productos.'),
   deliveryMethod: z.enum(['delivery', 'pickup']), addressSource: z.enum(['account', 'custom']).optional(), deliveryAddress: address.optional(), branchId: id.optional()
 }).superRefine((v, ctx) => {
   const invalid = v.deliveryMethod === 'pickup'
     ? !v.branchId || v.addressSource !== undefined || v.deliveryAddress !== undefined
-    : v.branchId !== undefined || !v.addressSource || (v.addressSource === 'custom' ? !v.deliveryAddress : v.deliveryAddress !== undefined);
+    : !v.addressSource || (v.addressSource === 'custom' ? !v.deliveryAddress : v.deliveryAddress !== undefined);
   if (invalid) ctx.addIssue({ code: 'custom', message: 'La dirección y sucursal deben corresponder a la modalidad de entrega.' });
 });
 const queryInteger = (fallback, max) => z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(max)).prefault(String(fallback));
@@ -49,9 +56,10 @@ export const paging = { page: queryInteger(1, 1000000), limit: queryInteger(20, 
 export const filters = {
   products: z.strictObject({ ...paging, scope: z.enum(['public', 'admin']).default('public'), available: queryBoolean.optional(), visible: queryBoolean.optional(), category: category.optional(), q: text(1, 100).optional(), tags: z.union([text(1, 24), z.array(text(1, 24)).max(20)]).transform(v => Array.isArray(v) ? v : [v]).refine(v => new Set(v).size === v.length).optional() }),
   users: z.strictObject({ ...paging, q: text(1, 100).optional(), role: z.enum(roles).optional(), active: queryBoolean.optional() }),
-  dispatch: z.strictObject({ ...paging, date, deliveryMethod: z.enum(['delivery', 'pickup']).optional() }),
-  reports: z.strictObject({ from: date, to: date, groupBy: z.enum(['day', 'hour']).default('day') })
+  dispatch: z.strictObject({ ...paging, date, deliveryMethod: z.enum(['delivery', 'pickup']).optional(),branchId:id.optional() }),
+  reports: z.strictObject({ from: date, to: date, groupBy: z.enum(['day', 'hour']).default('day'), documentsPage: queryInteger(1, 1000000), documentsLimit: queryInteger(1000, 1000) })
 };
+// Revisa los datos con su esquema y señala los campos que tienen errores.
 export function parse(schema, value, location = 'body') {
   const parsed = schema.safeParse(value);
   if (parsed.success) return parsed.data;
@@ -66,7 +74,9 @@ export function period(from, to = from) {
 }
 export const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export async function paginated(collection, query, filter, project, sort = { _id: 1 }) {
-  const total = await collection.countDocuments(filter);
-  const values = await collection.find(filter).sort(sort).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+  const [total, values] = await Promise.all([
+    collection.countDocuments(filter),
+    collection.find(filter).sort(sort).skip((query.page - 1) * query.limit).limit(query.limit).toArray()
+  ]);
   return { data: values.map(project), meta: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) } };
 }

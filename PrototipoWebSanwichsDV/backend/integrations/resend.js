@@ -1,6 +1,6 @@
 import { ApiError, ensure } from '../lib/errors.js';
 
-// Preparado para el trabajador de correo de la siguiente fase. No se ejecuta al arrancar.
+// Envía el correo por Resend cuando ese proveedor está configurado.
 export async function sendEmail({ to, subject, text, idempotencyKey }) {
   const apiKey = process.env.RESEND_API_KEY;
   ensure(apiKey && process.env.EMAIL_PROVIDER === 'resend', 503, 'INTEGRATION_NOT_CONFIGURED', 'Falta configurar la cuenta gratuita de Resend.');

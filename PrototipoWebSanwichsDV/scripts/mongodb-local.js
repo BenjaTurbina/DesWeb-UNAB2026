@@ -5,10 +5,11 @@ import { MongoClient } from 'mongodb';
 import { randomBytes } from 'node:crypto';
 import { root } from '../backend/config.js';
 
-// Instancia exclusiva del proyecto. No modifica ni detiene el servicio MongoDB del equipo.
+// Prepara la instancia de MongoDB que usa este proyecto.
 const local = path.join(root, '.local');
 await fs.mkdir(path.join(local, 'mongodb'), { recursive: true });
 const uri = 'mongodb://127.0.0.1:27018/?directConnection=true';
+// Comprueba si la instancia local de MongoDB responde antes de iniciarla.
 async function probe() {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 700 });
   try { await client.connect(); return await client.db('admin').command({ hello: 1 }); }
@@ -31,6 +32,7 @@ if (hello) {
     finally { await client.close(); }
   }
 }
+// Espera a que MongoDB esté preparado para guardar datos y usar transacciones.
 for (let n = 0; n < 40; n++) {
   hello = await probe();
   if (hello?.isWritablePrimary) break;

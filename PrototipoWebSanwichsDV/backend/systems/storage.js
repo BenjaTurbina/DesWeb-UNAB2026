@@ -4,12 +4,18 @@ import { systems, collectionOwner } from './registry.js';
 import { authenticate, pack, unpack, serializeError } from './transport.js';
 import { executeRepository } from './repository.js';
 import { ensure } from '../lib/errors.js';
+import { requestLogger } from '../privacy/logging.js';
+import { processMetrics } from './metrics.js';
 
-// Coordinador técnico de transacciones: no decide precios, pagos ni permisos de usuario.
-// Cada operación de persistencia llega con la identidad del sistema propietario.
+// Coordina las consultas y transacciones de MongoDB según el servicio que las solicita.
 export function createStorage({ db, client, keys }) {
   const app = express(), transactions = new Map();
-  app.use(authenticate(keys, Object.keys(systems)), express.json({ limit: '16mb' }));
+  app.use(requestLogger);
+  app.use(authenticate(keys, ['entry',...Object.keys(systems)],'storage'), express.json({ limit: '16mb' }));
+  app.get('/internal/health', async(req,res) => {
+    await db.collection('reportingState').findOne({_id:'backfill-v1'});
+    res.json({name:'storage',metrics:processMetrics()});
+  });
   function record(ticket) {
     const value = transactions.get(ticket);
     ensure(value && value.expiresAt > Date.now(), 503, 'TRANSACTION_EXPIRED', 'La transacción privada venció.');
@@ -20,13 +26,16 @@ export function createStorage({ db, client, keys }) {
   }
   function partition(actor, request) {
     const input = request.args[0];
+    if (request.collection === 'auditEvents') {
+      ensure(request.method === 'insertOne', 403, 'AUDIT_APPEND_ONLY', 'La auditoría solo admite nuevos registros.');
+    }
     if (request.collection === 'idempotency') {
       const allowed = { orders: 'S07', payments: 'S08', billing: 'S14' }[actor];
       ensure(allowed && input?.service === allowed, 403, 'DATA_AUTHORITY_DENIED', 'La operación de idempotencia pertenece a otro sistema.');
     }
     if (request.collection === 'jobs') {
       const type = input?.type, values = typeof type === 'string' ? [type] : type?.$in || [];
-      const allowed = actor === 'clients' ? ['verify_email','activate_staff','recover_password'] : actor === 'billing' ? ['issue_receipt','send_receipt'] : [];
+      const allowed = actor === 'clients' ? ['verify_email','activate_staff','activate_client','recover_password'] : actor === 'billing' ? ['issue_receipt','send_receipt'] : [];
       ensure(values.length && values.every(value => allowed.includes(value)), 403, 'DATA_AUTHORITY_DENIED', 'El trabajo pertenece a otro sistema.');
     }
   }

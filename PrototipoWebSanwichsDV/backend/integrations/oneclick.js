@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import { ApiError, ensure } from '../lib/errors.js';
 
 const base = 'https://webpay3gint.transbank.cl/rswebpaytransaction/api/oneclick/v1.2/inscriptions';
-// Credenciales públicas oficiales, exclusivamente para el ambiente de integración.
+// Estas credenciales permiten inscribir tarjetas en el ambiente de pruebas.
 const headers = { 'Content-Type': 'application/json', 'Tbk-Api-Key-Id': '597055555541', 'Tbk-Api-Key-Secret': '579B532A7440BB0C9079DED94D31EA1615BACEB56610332264630D42D0A36B1C' };
 async function call(method, suffix = '', body) {
   ensure(!config.production && process.env.PAYMENT_PROVIDER === 'webpay_integration', 503, 'CARD_PROVIDER_UNAVAILABLE', 'Las tarjetas guardadas solo están habilitadas en el ambiente de pruebas.');
