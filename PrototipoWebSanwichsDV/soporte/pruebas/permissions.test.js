@@ -36,13 +36,13 @@ before(async () => {
 });
 after(async () => { if (db && /^sandwichdv_test_permissions_[a-f0-9]{32}$/.test(db.databaseName)) await db.dropDatabase(); await client?.close(); });
 
-test('M4: los veinte contratos tienen una política y cumplen la matriz de roles', () => {
-  assert.equal(routes.length, 20);
+test('M4: los veintidós contratos tienen una política y cumplen la matriz de roles', () => {
+  assert.equal(routes.length, 22);
   const expected = {
     S01: ['visitor', ...roles], S02: ['visitor'], S03: ['visitor', ...roles], S04: ['visitor'], S05: ['visitor', 'client'],
     S06: ['client'], S07: ['client'], S08: ['client'], S09: ['administrator', 'owner'], S10: ['administrator'], S11: ['administrator'],
-    S12: [], S13: [], S14: ['cashier'], S15: ['administrator'], S16: ['administrator'], S17: ['administrator'], S18: ['administrator'],
-    S19: ['administrator', 'dispatch'], S20: ['administrator', 'dispatch']
+    S12: [], S13: [], S14: ['cashier'], S15: ['administrator'], S16: ['administrator'], S17: ['administrator'], S18: ['administrator', 'client'],
+    S19: ['administrator', 'dispatch'], S20: ['administrator', 'dispatch'], S21: ['administrator'], S22: ['administrator']
   };
   for (const [service, method] of routes) {
     assert.ok(operationPolicies[service]);
@@ -118,7 +118,10 @@ test('M4: cliente no consulta ni paga pedidos o cotizaciones ajenas', async () =
   const order = (await identities.client.mutate('post', '/orders', { quoteId: quote.quoteId }).expect(201)).body.data.order;
   await other.agent.get(`/api/v1/me/orders/${order.id}`).expect(404);
   await other.mutate('post', '/payments', { orderId: order.id, paymentMethod: 'webpay' }).expect(404);
-  await other.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Intento sin permiso administrativo' }).expect(403);
+  await other.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Intento sin permiso administrativo' }).expect(404);
+  const ownOrders = await identities.client.agent.get('/api/v1/me/orders').expect(200);
+  assert.ok(ownOrders.body.data.some(entry => entry.id === order.id));
+  assert.ok(!(await other.agent.get('/api/v1/me/orders').expect(200)).body.data.some(entry => entry.id === order.id));
   await identities.client.agent.get(`/api/v1/me/orders/${order.id}`).expect(200);
 });
 
@@ -140,12 +143,21 @@ test('M4: anulación administrativa respeta estado, motivo y auditoría única',
     await identities.administrator.mutate('put', `/orders/${_id}/cancellation`, { reason: 'No puede anular después del despacho' }).expect(409);
     assert.equal(await db.collection('auditEvents').countDocuments({ service: 'S18', resourceId: _id }), 0);
   }
-  const order = await db.collection('orders').findOne({ status: 'pending_payment' });
-  for (const role of ['client','owner','cashier','dispatch']) await identities[role].mutate('put', `/orders/${order._id}/cancellation`, { reason: 'Anulación solicitada sin privilegios' }).expect(403);
-  await identities.administrator.mutate('put', `/orders/${order._id}/cancellation`, { reason: 'x' }).expect(422);
-  const cancel = () => identities.administrator.mutate('put', `/orders/${order._id}/cancellation`, { reason: 'Anulación administrativa de prueba' });
+  const targetClient = await identity('client', '-cancellation-target');
+  const orderId = new ObjectId();
+  await db.collection('orders').insertOne({ _id: orderId, number: 'TEST-' + orderId, clientId: targetClient.user._id, status: 'pending_payment', items: [], delivery: { method: 'pickup' }, amounts: { subtotal: 0, discount: 0, deliveryFee: 0, total: 0, currency: 'CLP' }, receivedAt: new Date() });
+  for (const role of ['owner','cashier','dispatch']) await identities[role].mutate('put', `/orders/${orderId}/cancellation`, { reason: 'Anulación solicitada sin privilegios' }).expect(403);
+  await identities.client.mutate('put', `/orders/${orderId}/cancellation`, { reason: 'Pedido de otro cliente' }).expect(404);
+  const ownOrderId = new ObjectId();
+  await db.collection('orders').insertOne({ _id: ownOrderId, number: 'TEST-' + ownOrderId, clientId: identities.client.user._id, status: 'pending_payment', items: [], delivery: { method: 'pickup' }, amounts: { subtotal: 0, discount: 0, deliveryFee: 0, total: 0, currency: 'CLP' }, receivedAt: new Date() });
+  const clientCancel = await identities.client.mutate('put', `/orders/${ownOrderId}/cancellation`, { reason: 'Anulación del pedido propio' }).expect(200);
+  assert.equal(clientCancel.body.data.status, 'cancelled');
+  const adminOrderId = new ObjectId();
+  await db.collection('orders').insertOne({ _id: adminOrderId, number: 'TEST-' + adminOrderId, clientId: targetClient.user._id, status: 'pending_payment', items: [], delivery: { method: 'pickup' }, amounts: { subtotal: 0, discount: 0, deliveryFee: 0, total: 0, currency: 'CLP' }, receivedAt: new Date() });
+  await identities.administrator.mutate('put', `/orders/${adminOrderId}/cancellation`, { reason: 'x' }).expect(422);
+  const cancel = () => identities.administrator.mutate('put', `/orders/${adminOrderId}/cancellation`, { reason: 'Anulación administrativa de prueba' });
   await cancel().expect(200); await cancel().expect(200);
-  const audit = await db.collection('auditEvents').find({ service: 'S18', resourceId: order._id }).toArray();
+  const audit = await db.collection('auditEvents').find({ service: 'S18', resourceId: adminOrderId }).toArray();
   assert.equal(audit.length, 1); assert.ok(audit[0].actorId.equals(identities.administrator.user._id));
   assert.equal(audit[0].actorRole, 'administrator'); assert.ok(audit[0].requestId); assert.equal('body' in audit[0], false);
 });

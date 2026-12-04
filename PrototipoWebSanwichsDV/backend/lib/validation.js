@@ -8,6 +8,7 @@ export const text = (min, max) => z.string().trim().min(min).max(max).refine(v =
 export const id = z.string().regex(/^[a-f\d]{24}$/i, 'Identificador inválido.');
 export const email = z.email().max(254).transform(v => v.toLowerCase());
 export const password = z.string().min(8).max(128);
+export const orderQuantity = z.number().int().min(1).max(10000);
 export const chileanPhone = z.string().trim().transform(value => value.replace(/[ ()-]/g, '')).transform(value => /^[2-9]\d{8}$/.test(value) ? `+56${value}` : value).pipe(z.string().regex(/^\+56[2-9]\d{8}$/, 'Ingresa un teléfono chileno de 9 dígitos, con prefijo +56 opcional.'));
 export const roles = ['administrator', 'cashier', 'dispatch', 'owner'];
 export const category = z.enum(['sandwiches', 'wraps', 'drinks']);
@@ -42,7 +43,7 @@ export const registration = z.strictObject({
 });
 // Comprueba que los datos de sucursal y dirección correspondan a retiro o delivery.
 export const quoteInput = z.strictObject({
-  items: z.array(z.strictObject({ productId: id, quantity: z.number().int().min(1).max(99), promotionId: id.optional() })).min(1).max(100).refine(v => new Set(v.map(i => i.productId)).size === v.length, 'No repitas productos.'),
+  items: z.array(z.strictObject({ productId: id, quantity: orderQuantity, promotionId: id.optional() })).min(1).max(100).refine(v => new Set(v.map(i => i.productId)).size === v.length, 'No repitas productos.'),
   deliveryMethod: z.enum(['delivery', 'pickup']), addressSource: z.enum(['account', 'custom']).optional(), deliveryAddress: address.optional(), branchId: id.optional()
 }).superRefine((v, ctx) => {
   const invalid = v.deliveryMethod === 'pickup'
@@ -54,7 +55,7 @@ const queryInteger = (fallback, max) => z.string().regex(/^[1-9]\d*$/).transform
 const queryBoolean = z.enum(['true', 'false']).transform(v => v === 'true');
 export const paging = { page: queryInteger(1, 1000000), limit: queryInteger(20, 100) };
 export const filters = {
-  products: z.strictObject({ ...paging, scope: z.enum(['public', 'admin']).default('public'), available: queryBoolean.optional(), visible: queryBoolean.optional(), category: category.optional(), q: text(1, 100).optional(), tags: z.union([text(1, 24), z.array(text(1, 24)).max(20)]).transform(v => Array.isArray(v) ? v : [v]).refine(v => new Set(v).size === v.length).optional() }),
+  products: z.strictObject({ ...paging, scope: z.enum(['public', 'admin']).default('public'), available: queryBoolean.optional(), visible: queryBoolean.optional(), branchId: id.optional(), category: category.optional(), q: text(1, 100).optional(), tags: z.union([text(1, 24), z.array(text(1, 24)).max(20)]).transform(v => Array.isArray(v) ? v : [v]).refine(v => new Set(v).size === v.length).optional() }),
   users: z.strictObject({ ...paging, q: text(1, 100).optional(), role: z.enum(roles).optional(), active: queryBoolean.optional() }),
   dispatch: z.strictObject({ ...paging, date, deliveryMethod: z.enum(['delivery', 'pickup']).optional(),branchId:id.optional() }),
   reports: z.strictObject({ from: date, to: date, groupBy: z.enum(['day', 'hour']).default('day'), documentsPage: queryInteger(1, 1000000), documentsLimit: queryInteger(1000, 1000) })

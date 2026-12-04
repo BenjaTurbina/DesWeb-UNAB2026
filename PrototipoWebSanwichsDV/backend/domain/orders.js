@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { DateTime } from 'luxon';
-import { ensure } from '../lib/errors.js';
+import { ApiError, ensure } from '../lib/errors.js';
 import { oid } from '../lib/validation.js';
 import { fingerprint } from '../lib/idempotency.js';
 import { requireRoles } from '../lib/security.js';
@@ -53,11 +53,19 @@ export async function calculateQuote(ctx, input, session) {
   // Revisa las unidades disponibles en la sucursal antes de confirmar los montos.
   if(ctx.dependencies?.checkStock) {
     const checked=await ctx.dependencies.checkStock({items,branchId:delivery.branchId,ticket:session?.ticket});
-    ensure(checked.items?.length===items.length && checked.items.every((line,index)=>line.product_id===items[index].productId.toHexString() && line.available),409,'OUT_OF_STOCK','La sucursal no dispone de las unidades solicitadas.');
+    ensure(checked.items?.length===items.length && checked.items.every((line,index)=>line.product_id===items[index].productId.toHexString()),409,'OUT_OF_STOCK','No se pudo confirmar el stock de la sucursal seleccionada.');
+    const shortageIndex=checked.items.findIndex(line=>!line.available);
+    if(shortageIndex>=0) {
+      const line=items[shortageIndex],checkedLine=checked.items[shortageIndex],available=Math.max(0,Number(checkedLine.available_quantity)||0),branchName=delivery.branchName || 'la sucursal seleccionada';
+      throw new ApiError(409,'OUT_OF_STOCK',`En ${branchName} quedan ${available} ${available===1?'unidad':'unidades'} de “${line.name}”. Reduce la cantidad para continuar.`);
+    }
     ensure(checked.items.every((line,index)=>line.unit_price===items[index].unitPrice),409,'QUOTE_CHANGED','Los precios cambiaron; vuelve a cotizar.');
   } else for (const line of items) {
     const level = await ctx.db.collection('inventoryLevels').findOne({ _id: `${delivery.branchId}:${line.productId}` }, { session });
-    ensure(!level || level.quantity >= line.quantity, 409, 'OUT_OF_STOCK', 'La sucursal no dispone de las unidades solicitadas.');
+    if(!level || level.quantity < line.quantity) {
+      const available=Math.max(0,level?.quantity || 0),branchName=delivery.branchName || 'la sucursal seleccionada';
+      throw new ApiError(409,'OUT_OF_STOCK',`En ${branchName} quedan ${available} ${available===1?'unidad':'unidades'} de “${line.name}”. Reduce la cantidad para continuar.`);
+    }
   }
   const discount = items.reduce((sum, line) => sum + line.discount, 0);
   const amounts = { subtotal, discount, deliveryFee: 0, total: subtotal - discount, currency: 'CLP' };

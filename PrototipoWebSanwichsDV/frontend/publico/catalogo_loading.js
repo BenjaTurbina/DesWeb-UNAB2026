@@ -1,4 +1,4 @@
-// Carga los productos desde el servidor y crea las tarjetas del catálogo.
+// Producto de catalogos tienda
 (() => {
     'use strict';
     const root = document.documentElement;
@@ -18,14 +18,14 @@
         card.setAttribute('aria-busy', 'false');
     }
 
-    // Crea la tarjeta con los datos del producto y espera a que su imagen esté lista.
     function createCard(product, template) {
         const drink = product.category === 'drinks';
+        const outOfStock = product.branchAvailable === false;
         const wrapper = document.createElement('div');
         wrapper.className = 'col';
         wrapper.id = `producto-${product.id}`;
         const card = document.createElement('div');
-        card.className = 'card shadow-sm rounded-4 bloque_producto' + (drink ? ' h-100' : '');
+        card.className = 'card shadow-sm rounded-4 bloque_producto' + (drink ? ' h-100' : '') + (outOfStock ? ' is-out-of-stock' : '');
         card.dataset.productId = product.id;
         // Solo la estructura es fija. Los textos y rutas provienen de la API.
         card.innerHTML = `
@@ -49,10 +49,19 @@
             </div>`;
         card.querySelector('.card-title').textContent = product.name;
         card.querySelector('.card-text').textContent = product.description;
+        const branchName = window.SandwichCatalogContext?.selectedBranch?.name || 'la sucursal seleccionada';
+        if (outOfStock) {
+            const ribbon = document.createElement('span');
+            ribbon.className = 'stock-ribbon';
+            ribbon.textContent = 'Agotado';
+            ribbon.setAttribute('role', 'img');
+            ribbon.setAttribute('aria-label', `Agotado en ${branchName}`);
+            card.querySelector('.producto-imagen-marco').append(ribbon);
+        }
         card.querySelector('p.fw-bold').textContent = '$ ' + currency.format(product.price);
         const button = card.querySelector('button');
-        button.disabled = !product.available;
-        button.setAttribute('aria-label', `Añadir ${product.name} al carrito`);
+        button.disabled = !product.available || outOfStock;
+        button.setAttribute('aria-label', outOfStock ? `${product.name}, agotado en ${branchName}` : `Añadir ${product.name} al carrito`);
         const tags = card.querySelector('.producto-etiquetas .d-flex');
         for (const label of product.tags || []) {
             if (!tags) break;
@@ -76,7 +85,7 @@
                 revealCard(card);
                 resolve();
             };
-            // Termina la espera de la imagen después de diez segundos para habilitar la tarjeta.
+            // Una imagen lenta no bloquea los botones del catálogo.
             const timeout = setTimeout(finish, 10000);
             image.addEventListener('load', finish, { once: true });
             image.addEventListener('error', () => {
@@ -97,10 +106,32 @@
         const state = document.getElementById('catalogoEstado');
         const message = document.getElementById('catalogoMensaje');
         const retry = document.getElementById('catalogoReintentar');
+        const branchSelect = document.getElementById('sucursalCatalogo');
+        const branchInfo = document.getElementById('sucursalCatalogoInfo');
         const filterButton = document.getElementById('btnAplicarFiltros');
         const containers = new Map([...catalog.querySelectorAll('[data-product-category]')]
             .map(container => [container.dataset.productCategory, container]));
-        let loading = false, dirty = false;
+        let loading = false, dirty = false, selectedBranch = null;
+
+        function selectBranch(context) {
+            const branches = context.branches || [];
+            let saved = '';
+            try { saved = localStorage.getItem('sandwichdv:catalog-branch') || ''; } catch { /* Se elige la primera sucursal. */ }
+            selectedBranch = branches.find(branch => branch.id === saved) || branches[0] || null;
+            branchSelect.replaceChildren();
+            for (const branch of branches) branchSelect.append(new Option(branch.name, branch.id));
+            branchSelect.disabled = branches.length < 2;
+            if (selectedBranch) {
+                branchSelect.value = selectedBranch.id;
+                branchInfo.textContent = `Local seleccionado: ${selectedBranch.name}.`;
+                try { localStorage.setItem('sandwichdv:catalog-branch', selectedBranch.id); } catch { /* La selección se conserva en esta página. */ }
+            } else {
+                branchSelect.append(new Option('No hay sucursales disponibles', ''));
+                branchSelect.disabled = true;
+                branchInfo.textContent = 'No hay sucursales activas para consultar el menú.';
+            }
+            window.SandwichCatalogContext = { ...context, selectedBranch };
+        }
 
         function enableFilters(enabled) {
             if (!filterButton) return;
@@ -108,29 +139,8 @@
             filterButton.setAttribute('aria-disabled', String(!enabled));
         }
 
-        function showPlaceholders(container) {
-            const drink = container.dataset.productCategory === 'drinks';
-            const previousCount = container.querySelectorAll('.bloque_producto[data-product-id]').length;
-            const count = previousCount || Number(container.dataset.skeletonCount) || 4;
-            const placeholders = document.createDocumentFragment();
-            // Reserva varias tarjetas antes de recibir el catálogo para mantener el espacio de cada sección.
-            for (let index = 0; index < count; index++) {
-                const placeholder = document.createElement('div');
-                placeholder.className = 'col';
-                placeholder.setAttribute('aria-hidden', 'true');
-                const card = document.createElement('div');
-                card.className = 'card shadow-sm rounded-4 bloque_producto catalog-placeholder' + (drink ? ' catalog-placeholder-drink h-100' : '');
-                addSkeleton(card, template);
-                if (drink) card.querySelector('.skeleton-tags')?.remove();
-                placeholder.append(card);
-                placeholders.append(placeholder);
-            }
-            container.replaceChildren(placeholders);
-        }
-
-        // Carga el catálogo, reemplaza las tarjetas de espera y permite reintentar si falla.
         async function loadCatalog() {
-            if (loading) return;
+            if (loading) { dirty = true; return; }
             loading = true;
             dirty = false;
             root.classList.add('catalog-loading');
@@ -140,14 +150,26 @@
             retry.disabled = true;
             enableFilters(false);
             message.textContent = 'Cargando productos…';
-            for (const container of containers.values()) showPlaceholders(container);
+            for (const container of containers.values()) {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'col';
+                placeholder.setAttribute('aria-hidden', 'true');
+                const card = document.createElement('div');
+                card.className = 'card rounded-4 bloque_producto';
+                addSkeleton(card, template);
+                placeholder.append(card);
+                container.replaceChildren(placeholder);
+            }
             try {
                 const products = []; let stale = false;
-                try { window.SandwichCatalogContext = (await window.SandwichApi.catalogContext()).data; window.actualizarPromo2x1?.(); } catch { window.SandwichCatalogContext = null; }
-                // Consulta todas las páginas para mostrar también los productos que no llegaron en la primera respuesta.
+                const context = (await window.SandwichApi.catalogContext()).data;
+                selectBranch(context);
+                if (!selectedBranch) throw new Error('No hay sucursales activas para consultar el menú.');
+                window.actualizarPromo2x1?.();
+                // Consultar todas las páginas evita perder productos al superar el límite de S01.
                 let page = 1, totalPages = 1;
                 do {
-                    const response = await window.SandwichApi.products({ limit: 100, page, available: true });
+                    const response = await window.SandwichApi.products({ limit: 100, page, available: true, branchId: selectedBranch.id });
                     products.push(...response.data);
                     stale ||= response.meta.stale === true;
                     totalPages = response.meta.totalPages;
@@ -166,7 +188,7 @@
                 }
                 const cartChanged = window.actualizarCarritoDesdeCatalogo?.(products);
                 window.inicializarBotonesCarrito?.();
-                message.textContent = stale ? 'Mostramos el último catálogo consultado. Espera a que se restablezca la conexión para añadir productos.' : cartChanged ? 'Actualizamos tu carrito con los precios y productos disponibles.' : ids.size ? `${ids.size} productos disponibles.` : 'No hay productos disponibles en este momento.';
+                message.textContent = stale ? 'Mostramos el último catálogo consultado. Espera a que se restablezca la conexión para añadir productos.' : cartChanged ? 'Actualizamos tu carrito con los precios y productos disponibles.' : ids.size ? `Productos para ${selectedBranch.name}.` : 'No hay productos disponibles en este momento.';
                 state.hidden = ids.size > 0 && !cartChanged && !stale;
                 retry.hidden = !stale;
                 enableFilters(ids.size > 0);
@@ -188,6 +210,12 @@
                 if (dirty && !document.hidden) loadCatalog();
             }
         }
+        branchSelect.addEventListener('change', () => {
+            if (!branchSelect.value) return;
+            try { localStorage.setItem('sandwichdv:catalog-branch', branchSelect.value); } catch { /* La selección sigue activa hasta cerrar esta página. */ }
+            dirty = true;
+            if (!document.hidden) loadCatalog();
+        });
         retry.addEventListener('click', loadCatalog);
         window.addEventListener('storage', event => {
             if (event.key !== 'sandwichdv:catalog-updated') return;

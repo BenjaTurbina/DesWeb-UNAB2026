@@ -190,6 +190,10 @@
         const deliverySelected=$('deliveryBranch').value;$('deliveryBranch').replaceChildren(new Option('Selecciona una sucursal',''));
         for(const branch of branches.filter(branch=>branch.deliveryEnabled)) $('deliveryBranch').append(new Option(branchLabel(branch),branch.id));
         $('deliveryBranch').value=deliverySelected;
+        let catalogBranchId='';try {catalogBranchId=localStorage.getItem('sandwichdv:catalog-branch') || '';} catch {}
+        const preferred=branches.find(branch=>branch.id===catalogBranchId);
+        if(preferred?.pickupEnabled) {$('pickupBranch').value=preferred.slug || preferred.id;$('pickupBranchInfo').textContent=`${preferred.address.street}, ${preferred.address.commune}.`;}
+        if(preferred?.deliveryEnabled) $('deliveryBranch').value=preferred.id;
     }).catch(() => announce('No se pudieron consultar las sucursales. Vuelve a cargar la página.'));
     $('pickupBranch').addEventListener('change', () => {
         const branch = branches.find(branch => (branch.slug || branch.id) === $('pickupBranch').value);

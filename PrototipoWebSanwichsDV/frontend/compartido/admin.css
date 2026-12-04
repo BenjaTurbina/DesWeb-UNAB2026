@@ -1422,6 +1422,95 @@ textarea::placeholder {
     overflow: hidden;
 }
 
+.stock-panel {
+    margin-top: 18px;
+    overflow: hidden;
+}
+
+.stock-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 24px 16px;
+}
+
+.stock-toolbar .field {
+    width: min(100%, 320px);
+    margin: 0;
+}
+
+.stock-list {
+    border-top: 1px solid var(--line);
+}
+
+.stock-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px auto;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--line);
+}
+
+.stock-row:last-child {
+    border-bottom: 0;
+}
+
+.stock-row .product-identity {
+    min-width: 0;
+}
+
+.stock-row .product-thumbnail {
+    width: 52px;
+    height: 52px;
+}
+
+.stock-level {
+    display: grid;
+    gap: 1px;
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.stock-level strong {
+    color: var(--ink);
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+}
+
+.stock-level small {
+    font-size: 9px;
+}
+
+.stock-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stock-adjust-button {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--color-azul-2-dark);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.stock-adjust-button:hover:not(:disabled) {
+    border-color: var(--color-azul-1);
+    background: var(--blue-soft);
+}
+
+.stock-adjust-button:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+}
+
 .catalog-toolbar {
     display: grid;
     grid-template-columns: minmax(180px, 1fr) 180px 150px;
@@ -2430,6 +2519,28 @@ body:has(.admin-dialog[open]) {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 12px;
         padding: 18px 16px;
+    }
+
+    .stock-toolbar {
+        padding: 0 16px 14px;
+    }
+
+    .stock-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 14px 16px;
+    }
+
+    .stock-row .product-identity {
+        grid-column: 1 / -1;
+    }
+
+    .stock-level {
+        padding-left: 64px;
+    }
+
+    .stock-controls {
+        justify-content: flex-end;
     }
 
     .product-identity {

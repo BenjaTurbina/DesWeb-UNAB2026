@@ -77,6 +77,6 @@ En los siguientes arranques basta con tener MongoDB disponible y ejecutar `npm s
 
 ## Alcance del proyecto
 
-La aplicación está preparada para demostración local. Los pagos y tarjetas utilizan el ambiente de pruebas de Transbank, y los comprobantes no tienen validez tributaria. El catálogo administra disponibilidad, sin llevar cantidades por sucursal. La cobertura de delivery compara coordenadas dentro del radio del local.
+La aplicación está preparada para demostración local. Los pagos y tarjetas utilizan el ambiente de pruebas de Transbank, y los comprobantes no tienen validez tributaria. El administrador configura las unidades disponibles por producto y sucursal desde el panel; los pedidos reservan esas unidades y las anulaciones o vencimientos liberan las reservas. La cobertura de delivery compara coordenadas dentro del radio del local.
 
 La [guía del backend](./backend/README.md) detalla la arquitectura, las cuentas de prueba, la configuración y las consideraciones de ejecución. La [guía de funciones](./soporte/documentacion/guia-operativa.md) reúne la documentación complementaria del proyecto.

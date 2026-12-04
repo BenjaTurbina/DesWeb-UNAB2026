@@ -4,14 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { serviceCredentials } from './credentials.js';
 import { ApiError,ensure } from '../lib/errors.js';
-import { parse,id,oid } from '../lib/validation.js';
+import { parse,id,oid,orderQuantity } from '../lib/validation.js';
 import { stockCommand } from '../systems/stock.js';
 import { RotatingCertificates } from './certificates.js';
 import { checkBulkStock } from './stock-query.js';
 
 const definition=grpc.loadPackageDefinition(loadSync(fileURLToPath(new URL('./subsystems.proto',import.meta.url)),{keepCase:true,longs:String,enums:String,defaults:false,oneofs:true})).sandwichdv;
 export const grpcPorts=base=>({inventory:base+12,dispatch:base+15});
-const lines=z.array(z.strictObject({product_id:id,quantity:z.number().int().min(1).max(99)})).min(1).max(100).refine(items=>new Set(items.map(item=>item.product_id)).size===items.length);
+const lines=z.array(z.strictObject({product_id:id,quantity:orderQuantity})).min(1).max(100).refine(items=>new Set(items.map(item=>item.product_id)).size===items.length);
 const tokenMetadata=async(actor,target,method)=>{
   const metadata=new grpc.Metadata(); metadata.set('authorization','Bearer '+(await serviceCredentials(actor)).issue(target,'/grpc/'+method)); return metadata;
 };

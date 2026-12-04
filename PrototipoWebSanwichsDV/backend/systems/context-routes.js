@@ -18,11 +18,15 @@ async function screenOrder(ctx) {
 // Estas rutas entregan los datos que necesitan el catálogo, la caja y las pantallas de pedidos.
 export const contextRoutes = withPolicies([
   ['C01','get','/catalog-context',async ctx => {
-    const branches = await ctx.db.collection('branches').find({ active: true }).toArray();
+    const branches = await ctx.db.collection('branches').find({ active: true }).sort({ name: 1, _id: 1 }).toArray();
     const promotions = await ctx.db.collection('promotions').find({ active: true, startsAt: { $lte: new Date() }, endsAt: { $gt: new Date() } }).toArray();
     return result({ branches: branches.map(({ _id, slug, name, address, pickupEnabled, deliveryEnabled,latitude,longitude,deliveryRadiusKm }) => ({ id: _id.toHexString(), slug, name, address, pickupEnabled, deliveryEnabled,latitude,longitude,deliveryRadiusKm })), promotions: promotions.map(({ _id, name, productId, requiredUnits, chargedUnits, weekday }) => ({ id: _id.toHexString(), name, productId: productId.toHexString(), requiredUnits, chargedUnits, weekday })) });
   }],
   ['C02','get','/me/orders/:orderId',async ctx => result(orderDTO(await ownOrder(ctx, ctx.req.params.orderId)))],
+  ['C11','get','/me/orders',async ctx => {
+    const orders=await ctx.db.collection('orders').find({clientId:ctx.user._id}).sort({receivedAt:-1,_id:-1}).limit(10).toArray();
+    return result(orders.map(orderDTO));
+  }],
   ['C03','get','/me/cash-register',consultarCaja],
   ['C04','get','/screen/orders/:orderId',async ctx=>{
     const order=await screenOrder(ctx),dto=orderDTO(order);
@@ -43,6 +47,6 @@ export const contextRoutes = withPolicies([
   ['C09','get','/orders/:orderId/cancellation',async ctx=>{
     const order=await ctx.db.collection('orders').findOne({_id:oid(ctx.req.params.orderId)});
     ensure(order,404,'RESOURCE_NOT_FOUND','El pedido no está disponible.');
-    return result({orderId:order._id.toHexString(),status:order.status,cancellation:order.cancellation?{reason:order.cancellation.reason,cancelledAt:order.cancellation.cancelledAt}:null});
+    return result({orderId:order._id.toHexString(),status:order.status,cancellation:order.cancellation?{reason:order.cancellation.reason,cancelledAt:order.cancellation.cancelledAt,refundRequested:Boolean(order.cancellation.refundRequested),refundProcessed:Boolean(order.cancellation.refundProcessed)}:null});
   }]
 ]);

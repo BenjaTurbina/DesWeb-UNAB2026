@@ -3,6 +3,23 @@ let carrito = Object.create(null);
 const escaparCarrito = texto => String(texto).replace(/[&<>"']/g, caracter => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caracter]);
 const NOMBRE_PROMO_2X1 = 'Promo 2x1: Churrasco Italiano';
 const claveCarrito = (productId, promotionId = '') => `${productId}:${promotionId}`;
+for (const item of window.SandwichCart?.read() || []) {
+    const id = item.productId || item.name;
+    carrito[claveCarrito(id, item.promotionId || '')] = {
+        nombre: item.name, precio: item.price, cantidad: item.quantity, image: item.image,
+        productId: item.productId, promotionId: item.promotionId,
+        unitsPerItem: item.unitsPerItem || 1, chargedUnits: item.chargedUnits || 1
+    };
+}
+
+function guardarCarrito() {
+    const items = Object.values(carrito).map(item => ({
+        name: item.nombre, price: item.precio, quantity: item.cantidad, image: item.image || '',
+        productId: item.productId, promotionId: item.promotionId,
+        unitsPerItem: item.unitsPerItem || 1, chargedUnits: item.chargedUnits || 1
+    }));
+    return window.SandwichCart?.save(items) === true;
+}
 
 function esMartesEnSantiago(fecha = new Date()) {
     return new Intl.DateTimeFormat('en-US', {
@@ -16,11 +33,6 @@ function actualizarPromo2x1() {
     if (boton) {
         boton.disabled = !disponible;
         boton.textContent = disponible ? 'Pedir promoción' : 'Disponible solo los martes';
-    }
-    // Si la página permanece abierta al cambiar el día, la promoción caduca.
-    if (!disponible && Object.values(carrito).some(item => item.promotionId)) {
-        for (const [clave, item] of Object.entries(carrito)) if (item.promotionId) delete carrito[clave];
-        renderizarCarrito();
     }
     return disponible;
 }
@@ -64,12 +76,11 @@ function inicializarEventos() {
     if (btnIrPagar) {
         btnIrPagar.addEventListener('click', () => {
             actualizarPromo2x1();
-            const items = Object.values(carrito).map(datos => {
-                const tarjeta = [...document.querySelectorAll('.bloque_producto .card-body')]
-                    .find(card => card.closest('.bloque_producto')?.dataset.productId === datos.productId);
-                const imagen = tarjeta?.closest('.card')?.querySelector('img')?.getAttribute('src') || '';
-                return { name: datos.nombre, price: datos.precio, quantity: datos.cantidad, image: imagen, productId: datos.productId, promotionId: datos.promotionId, unitsPerItem: datos.unitsPerItem || 1 };
-            });
+            const items = Object.values(carrito).map(datos => ({
+                name: datos.nombre, price: datos.precio, quantity: datos.cantidad, image: datos.image || '',
+                productId: datos.productId, promotionId: datos.promotionId,
+                unitsPerItem: datos.unitsPerItem || 1, chargedUnits: datos.chargedUnits || 1
+            }));
             if (!items.length) return;
             const guardado = window.SandwichCart?.save(items) === true;
             const error = document.getElementById('checkoutCartError');
@@ -89,6 +100,7 @@ function inicializarEventos() {
             if (!document.hidden) actualizarPromo2x1();
         });
     }
+    renderizarCarrito();
 }
 
 function inicializarCategoriasPedido() {
@@ -240,7 +252,7 @@ function inicializarBotonesCarrito() {
             }
             if (this.classList.contains('expandido') && !evento.target.closest('.btn-sumar')) return;
             if (!productId) return;
-            if (!carrito[clave]) carrito[clave] = { nombre, precio: precioNumero, cantidad: 0, productId };
+            if (!carrito[clave]) carrito[clave] = { nombre, precio: precioNumero, cantidad: 0, productId, image: boton.closest('.card')?.querySelector('img')?.getAttribute('src') || '' };
             carrito[clave].cantidad++;
             actualizarControlCantidad(this, carrito[clave].cantidad);
             renderizarCarrito();
@@ -263,10 +275,11 @@ function actualizarCarritoDesdeCatalogo(productos) {
     let cambios = false;
     for (const [clave, datos] of Object.entries(carrito)) {
         const producto = porId.get(datos.productId);
-        if (!producto) { cambios = true; continue; }
-        const precio = datos.promotionId ? producto.price * datos.chargedUnits : producto.price;
-        cambios ||= (!datos.promotionId && producto.name !== datos.nombre) || precio !== datos.precio;
-        siguiente[clave] = { ...datos, nombre: datos.promotionId ? datos.nombre : producto.name, precio };
+        if (!producto) { siguiente[clave] = datos; continue; }
+        const precio = datos.promotionId ? producto.price * (datos.chargedUnits || 1) : producto.price;
+        const image = producto.image?.url || datos.image || '';
+        cambios ||= (!datos.promotionId && producto.name !== datos.nombre) || precio !== datos.precio || image !== datos.image;
+        siguiente[clave] = { ...datos, nombre: datos.promotionId ? datos.nombre : producto.name, precio, image };
     }
     carrito = siguiente;
     renderizarCarrito();
@@ -315,7 +328,7 @@ function renderizarCarrito() {
     const btnIrPagar = document.getElementById('btnIrPagar');
     if (btnIrPagar) btnIrPagar.disabled = Object.keys(carrito).length === 0;
     const checkoutError = document.getElementById('checkoutCartError');
-    if (checkoutError) checkoutError.hidden = true;
+    if (checkoutError) checkoutError.hidden = guardarCarrito();
 
     // Muestra un aviso cuando el carrito queda vacío.
     if (Object.keys(carrito).length === 0) {

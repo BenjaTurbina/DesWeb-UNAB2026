@@ -94,7 +94,7 @@
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header auth-header">
-                        <h2 class="modal-title" id="perfilModalLabel">Mi cuenta</h2>
+                        <div class="auth-header-account"><h2 class="modal-title" id="perfilModalLabel">Mi cuenta</h2><button type="button" class="account-logout-header" id="accountLogout" hidden>Cerrar sesión</button></div>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
                     <div class="modal-body">
@@ -368,6 +368,11 @@
 
                 <!-- Catálogo que se completa con los productos recibidos del servidor. -->
                 <section class="col-xl-9" id="catalogoProductos">
+                    <div class="catalog-branch-picker">
+                        <label class="catalog-branch-label" for="sucursalCatalogo">Selecciona el local para pedir</label>
+                        <select id="sucursalCatalogo" class="form-select" disabled><option value="">Cargando sucursales…</option></select>
+                        <span id="sucursalCatalogoInfo" class="visually-hidden" role="status" aria-live="polite">Consultando sucursales…</span>
+                    </div>
                     <nav class="categorias-pedido" aria-label="Categorías del menú">
                         <a class="categoria-pedido" href="#categoria-sandwiches" aria-current="location">Sándwiches</a>
                         <a class="categoria-pedido" href="#categoria-wraps">Wraps</a>

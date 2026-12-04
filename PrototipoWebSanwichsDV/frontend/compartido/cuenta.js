@@ -27,18 +27,23 @@
                     </div><section id="accountLocation" aria-label="Validación de la dirección guardada"></section></fieldset>
                     <button type="submit" class="auth-submit" id="accountSave">Guardar cambios</button>
                 </form>
+                <div class="account-actions" id="accountActions">
+                    <a href="admin.html" class="auth-link account-admin" id="accountAdmin" hidden><span id="accountAdminLabel">Abrir administración</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+                </div>
             </div>
-            <aside class="account-sidebar"><h3 id="accountSideTitle">Tu cuenta,<br>a tu manera.</h3><p id="accountSideDescription">Tu nombre, tu dirección y tus medios de pago en un mismo lugar.</p>
+            <aside class="account-sidebar" id="accountSidebar">
                 <section class="account-cards" id="accountCardsSection" aria-labelledby="accountCardsTitle"><div class="account-cards-heading"><h4 id="accountCardsTitle">Mis tarjetas</h4><span class="account-test-badge">Pruebas</span></div>
                     <p class="account-cards-note">Crédito o débito. La inscripción se realiza en Transbank de pruebas.</p>
                     <div id="accountCardsList" aria-live="polite"></div>
                     <div id="accountAddFields"><label class="account-consent"><input type="checkbox" id="accountCardConsent"> Quiero guardar una tarjeta en mi cuenta.</label><button type="button" class="auth-ghost" id="accountAddCard" disabled>Añadir tarjeta</button><small>Usa únicamente una tarjeta de prueba.</small></div>
                     <p id="accountCardStatus" class="account-card-status" role="status" hidden></p>
                 </section>
-                <div class="account-actions">
-                    <a href="admin.html" class="auth-link account-admin" id="accountAdmin" hidden><span id="accountAdminLabel">Abrir administración</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-                    <button type="button" class="auth-link account-logout" id="accountLogout">Cerrar sesión</button>
-                </div>
+                <section class="account-orders" id="accountOrdersSection" aria-labelledby="accountOrdersTitle" hidden>
+                    <div class="account-orders-heading"><h4 id="accountOrdersTitle">Pedidos recientes</h4><span>Últimos 10</span></div>
+                    <p class="account-orders-note">Consulta el detalle o gestiona la anulación de un pedido.</p>
+                    <p class="account-orders-status" id="accountOrdersStatus" role="status" hidden></p>
+                    <div class="account-orders-list" id="accountOrdersList" aria-live="polite"></div>
+                </section>
             </aside>
         </div>`;
     authCard.after(panel);
@@ -65,6 +70,7 @@
     }
     function showGuest(view = 'login') {
         user = null; navigation(); panel.hidden = true; panel.inert = true;
+        $('accountLogout').hidden = true;
         authCard.hidden = false; authCard.inert = false;
         window.SandwichAuth?.setView(view, modal.classList.contains('show'));
     }
@@ -74,20 +80,21 @@
         authCard.hidden = true; authCard.inert = true; panel.hidden = false; panel.inert = false;
         $('accountLoading').hidden = true; $('accountRetry').hidden = true; $('accountContent').hidden = false;
         $('accountGreeting').textContent = user.name; $('accountEmail').textContent = user.email;
+        $('accountLogout').hidden = !user;
         const client = user.role === 'client';
         const team = teamProfiles[user.role];
         panel.dataset.accountKind = client ? 'client' : 'team';
         $('accountRole').hidden = !team;
         $('accountRole').textContent = team?.label || '';
         $('accountIntro').textContent = client ? 'Mantén tus datos al día para tu próximo pedido.' : 'Actualiza el nombre que usas en el equipo.';
-        if (client) $('accountSideTitle').innerHTML = 'Tu cuenta,<br>a tu manera.';
-        else $('accountSideTitle').textContent = 'Tu espacio de trabajo.';
-        $('accountSideDescription').textContent = team?.description || 'Tu nombre, tu dirección y tus medios de pago en un mismo lugar.';
         $('accountAdmin').hidden = !['administrator', 'owner', 'dispatch', 'cashier'].includes(user.role);
         $('accountAdminLabel').textContent = team?.action || 'Abrir administración';
         $('accountAdmin').setAttribute('href', team?.href || 'admin.html');
         $('accountAddressFields').hidden = !client; $('accountAddressFields').disabled = !client;
         $('accountCardsSection').hidden = !client;
+        $('accountOrdersSection').hidden = !client;
+        $('accountSidebar').hidden = !client;
+        $('accountActions').hidden = client;
         if (fill) {
             $('accountName').value = user.name;
             for (const [key, id] of Object.entries({ street: 'accountStreet', apartment: 'accountApartment', commune: 'accountCommune', province: 'accountProvince', region: 'accountRegion', notes: 'accountNotes' })) $(id).value = user.address?.[key] || '';
@@ -129,6 +136,64 @@
         cards = response.data.cards; available = response.data.enrollmentAvailable; renderCards();
         if (!available) cardStatus('La inscripción de tarjetas no está disponible por el momento.');
     }
+    const statusLabels = { pending_payment: 'Pendiente de pago', payment_confirmed: 'Pago confirmado', cancelled: 'Anulado' };
+    const money = value => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(value || 0);
+    function orderStatus(message) { const node = $('accountOrdersStatus'); node.textContent = message || ''; node.hidden = !message; }
+    function orderTile(order) {
+        const tile = document.createElement('article'); tile.className = 'account-order-card';
+        const head = document.createElement('div'); head.className = 'account-order-card-heading';
+        const code = document.createElement('strong'); code.textContent = order.number;
+        const badge = document.createElement('span'); badge.className = `account-order-status account-order-status-${order.status}`; badge.textContent = statusLabels[order.status] || order.status;
+        head.append(code, badge);
+        const meta = document.createElement('p'); meta.className = 'account-order-meta';
+        const date = new Date(order.receivedAt); meta.textContent = `${Number.isNaN(date.getTime()) ? '' : date.toLocaleString('es-CL')} · ${order.delivery?.branchName || 'Sucursal'}`;
+        const products = document.createElement('p'); products.className = 'account-order-products';
+        products.textContent = order.items.map(line => `${line.quantity} × ${line.name}`).join(' · ');
+        const total = document.createElement('strong'); total.className = 'account-order-total'; total.textContent = money(order.totals?.total);
+        const actions = document.createElement('div'); actions.className = 'account-order-actions';
+        const view = document.createElement('button'); view.type = 'button'; view.className = 'account-order-view'; view.textContent = 'Ver pedido';
+        const detail = document.createElement('div'); detail.className = 'account-order-detail'; detail.hidden = true;
+        view.addEventListener('click', async () => {
+            if (!detail.hidden) { detail.hidden = true; view.textContent = 'Ver pedido'; return; }
+            detail.hidden = false; detail.textContent = 'Cargando detalle…'; view.textContent = 'Ocultar pedido';
+            try {
+                const response = await window.SandwichApi.order(order.id), full = response.data;
+                const lines = document.createElement('ul');
+                for (const item of full.items) { const row = document.createElement('li'); row.textContent = `${item.quantity} × ${item.name} — ${money(item.lineTotal)}`; lines.append(row); }
+                const delivery = document.createElement('p'); delivery.textContent = `${full.delivery?.method === 'pickup' ? 'Retiro en' : 'Sucursal'} ${full.delivery?.branchName || 'seleccionada'}`;
+                const state = document.createElement('p'); state.textContent = `Estado: ${statusLabels[full.status] || full.status}`;
+                detail.replaceChildren(state, lines, delivery);
+            } catch (error) { detail.textContent = error.message; }
+        });
+        actions.append(view);
+        if (['pending_payment', 'payment_confirmed'].includes(order.status) && !order.delivery?.deliveredAt) {
+            const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'account-order-cancel';
+            cancel.textContent = order.status === 'payment_confirmed' ? 'Solicitar anulación y reembolso' : 'Anular pedido';
+            cancel.addEventListener('click', async () => {
+                const paid = order.status === 'payment_confirmed';
+                const prompt = paid ? 'Simulación de prueba: se anulará el pedido y quedará registrada la solicitud de reembolso. No se devolverá dinero y no se implementará una devolución real. ¿Continuar?' : '¿Quieres anular este pedido?';
+                if (!window.confirm(prompt)) return;
+                cancel.disabled = true; orderStatus('Procesando solicitud…');
+                try {
+                    const response = await window.SandwichApi.cancelOrder(order.id, paid ? 'Anulación y solicitud de reembolso registradas solo como prueba; no se devuelve dinero.' : 'Anulación solicitada por el cliente.');
+                    await loadRecentOrders();
+                    orderStatus(response.data.cancellation?.refundRequested ? 'Pedido anulado. La solicitud de reembolso quedó registrada solo como prueba; no se devolverá dinero ni se implementará una devolución real.' : 'Pedido anulado.');
+                } catch (error) { orderStatus(error.message); cancel.disabled = false; }
+            });
+            actions.append(cancel);
+        }
+        tile.append(head, meta, products, total, actions, detail); return tile;
+    }
+    function renderRecentOrders(orders) {
+        const list = $('accountOrdersList'); list.replaceChildren();
+        if (!orders.length) { const empty = document.createElement('p'); empty.className = 'account-orders-empty'; empty.textContent = 'Todavía no tienes pedidos recientes.'; list.append(empty); return; }
+        for (const order of orders) list.append(orderTile(order));
+    }
+    async function loadRecentOrders() {
+        const ownId = user?.id; orderStatus('Consultando tus pedidos…');
+        try { const response = await window.SandwichApi.recentOrders(); if (user?.id !== ownId) return; renderRecentOrders(response.data); orderStatus(''); }
+        catch (error) { orderStatus(error.message); }
+    }
     // Consulta la sesión al abrir Mi cuenta para mostrar el formulario o el perfil.
     async function open(view = 'login') {
         const current = ++version;
@@ -142,6 +207,7 @@
             renderProfile(session.user); cardStatus(returnMessage); returnMessage = ''; $('accountCardConsent').checked = false;
             if (user.role === 'client') {
                 try { await loadCards(); } catch (error) { cardStatus(error.message); }
+                await loadRecentOrders();
             }
         } catch (error) {
             if (current !== version) return;

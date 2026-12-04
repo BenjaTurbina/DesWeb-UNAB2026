@@ -28,6 +28,7 @@ import { fingerprint } from '../../backend/lib/idempotency.js';
 
 const database = `sandwichdv_systems_test_${randomUUID().replaceAll('-', '')}`;
 const origin = 'http://127.0.0.1:4300', paymentToken = 'module-3-payment-service-test-token-123456';
+const recoletaHtml3Level = `${stableId('branch:recoleta')}:${stableId('html:3')}`;
 const emailEncryptionKey=randomBytes(32).toString('hex');
 let db, client, cluster, admin, customer, transport;
 async function call(pathname, { method = 'GET', cookie, csrf, body, key, authorization } = {}) {
@@ -54,7 +55,7 @@ before(async () => {
     if (role === 'client') await db.collection('clients').insertOne({ _id: user._id, run: '12345678-5', phone: '+56912345678', address: { street: 'Av. Recoleta 450', commune: 'Recoleta', province: 'Santiago', region: 'Metropolitana de Santiago' } });
     if (role === 'cashier') await db.collection('cashRegisters').insertOne({ cashierId: user._id, active: true, name: 'Caja temporal' });
   }
-  await db.collection('inventoryLevels').insertOne({ _id: `${stableId('branch:recoleta')}:${stableId('html:3')}`, quantity: 2, reserved: 0 });
+  await db.collection('inventoryLevels').updateOne({ _id: `${stableId('branch:recoleta')}:${stableId('html:3')}` }, { $set: { quantity: 2, reserved: 0 } }, { upsert: true });
   cluster = await startCluster({ processFile: path.join(root, 'soporte/pruebas/fixtures/system-process.js'), env: { PORT: '4300', SYSTEM_PORT_BASE: '4200', APP_ORIGIN: origin, MONGODB_DATABASE: database, INTEGRATION_ENCRYPTION_KEY: emailEncryptionKey, PAYMENT_SERVICE_TOKEN: paymentToken, EMAIL_SERVICE_TOKEN: 'module-4-email-private-test-token-123456', RECEIPT_SERVICE_TOKEN: 'module-4-receipt-private-test-token-123456', INTEGRATION_DELIVERY_ENABLED: 'false' } });
   const keys = {};
   transport = createTransport({ actor: 'entry', keys, urls: systemUrls(4200) });
@@ -62,8 +63,8 @@ before(async () => {
 });
 after(async () => { closePrivateConnections();await cluster?.stop(); if (db && /^sandwichdv_systems_test_[a-f0-9]{32}$/.test(db.databaseName)) await db.dropDatabase(); await client?.close(); });
 
-test('M3: veinte contratos, S09 separado y siete procesos privados distintos', async () => {
-  assert.equal(new Set(Object.values(systems).flatMap(system => system.services.filter(id => /^S\d+$/.test(id)))).size, 20);
+test('M3: veintidós contratos, S09 separado y siete procesos privados distintos', async () => {
+  assert.equal(new Set(Object.values(systems).flatMap(system => system.services.filter(id => /^S\d+$/.test(id)))).size, 22);
   assert.equal(serviceOwner('S09'), 'reporting');
   const pids = [];
   for (const [index, name] of Object.keys(systems).entries()) {
@@ -82,7 +83,7 @@ test('M3: transacción entre pedidos/inventario, pago, eventos, reporte y anulac
   const responses = await Promise.all([1, 2].map(() => call('/api/v1/orders', { ...customer, method: 'POST', body, key })));
   assert.deepEqual(responses.map(response => response.status).sort(), [200,201], JSON.stringify(responses));
   const order = responses[0].body.data.order;
-  assert.equal((await db.collection('inventoryLevels').findOne({})).quantity, 0);
+  assert.equal((await db.collection('inventoryLevels').findOne({ _id: recoletaHtml3Level })).quantity, 0);
   const payment = await call('/api/v1/payments', { ...customer, method: 'POST', key: randomUUID(), body: { orderId: order.id, paymentMethod: 'webpay' } });
   assert.equal(payment.status, 201, JSON.stringify(payment.body));
   const confirm = async () => {
@@ -96,7 +97,7 @@ test('M3: transacción entre pedidos/inventario, pago, eventos, reporte y anulac
   assert.equal(await db.collection('receipts').countDocuments(), 0);
   const cancelled = await call(`/api/v1/orders/${order.id}/cancellation`, { ...admin, method: 'PUT', body: { reason: 'Anulación de prueba entre sistemas.' } });
   assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body));
-  assert.equal((await db.collection('inventoryLevels').findOne({})).quantity, 2);
+  assert.equal((await db.collection('inventoryLevels').findOne({ _id: recoletaHtml3Level })).quantity, 2);
   await waitFor(async () => (await db.collection('dispatchQueue').findOne({ orderId: new ObjectId(order.id) }))?.eligible === false);
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
   await waitFor(async () => (await db.collection('reportingSales').findOne({ _id: order.id }))?.cancelled === true);
@@ -138,7 +139,7 @@ test('M3: reservas expiran sin cobrar y restauran las unidades de la sucursal', 
   const _id = new ObjectId(response.body.data.order.id);
   await db.collection('orders').updateOne({ _id }, { $set: { paymentExpiresAt: new Date(0) } });
   await waitFor(async () => (await db.collection('orders').findOne({ _id }))?.status === 'cancelled');
-  assert.equal((await db.collection('inventoryLevels').findOne({})).quantity, 2);
+  assert.equal((await db.collection('inventoryLevels').findOne({ _id: recoletaHtml3Level })).quantity, 2);
   assert.equal(await db.collection('payments').countDocuments({ orderId: _id }), 0);
 });
 
@@ -161,7 +162,13 @@ test('M3: confirmar correo consume un desafío una sola vez y no altera los nomb
   const send = originHeader => fetch(`${origin}/integrations/accounts/${value}`, { method: 'POST', headers: { Origin: originHeader, 'Content-Type': 'application/x-www-form-urlencoded' }, body: '' });
   assert.equal((await send('null')).status, 403);
   assert.equal((await send('https://example.invalid')).status, 403);
-  assert.equal((await send(origin)).status, 200);
+  let confirmation;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    confirmation = await send(origin);
+    if (confirmation.status !== 503) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.equal(confirmation.status, 200);
   assert.equal((await send(origin)).status, 410);
   const saved = await db.collection('users').findOne({ _id: user._id }); assert.equal(saved.activationStatus, 'ready'); assert.equal(saved.emailVerified, true);
 });

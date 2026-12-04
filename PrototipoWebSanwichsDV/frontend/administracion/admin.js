@@ -9,12 +9,13 @@
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const time = value => new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value));
     let products = [], users = [], invoices = [], currentUser = null, reportBestSeller;
+    let stockItems = [], stockBranchId = '', inventoryVersion = 0;
     let clients = [], editingClientId = null, clientsVersion = 0, clientEditorVersion = 0, savingClient = false, clientAddress;
     let editingId = null, editingUserId = null, selectedImage = '', selectedImageInput = null;
     let imageReadVersion = 0, imageLoading = false, savingProduct = false, savingUser = false;
     let productsVersion = 0, usersVersion = 0, reportVersion = 0, dispatchVersion = 0, sessionVersion = 0;
     let cancellationInvoiceId = null, dispatchOrderId = null, toastTimer;
-    const productWrites = new Set(), userWrites = new Set();
+    const productWrites = new Set(), userWrites = new Set(), stockWrites = new Set();
 
     function element(tag, className, text) {
         const node = document.createElement(tag);
@@ -83,13 +84,14 @@
         stopKitchenUpdates();
         $('adminShell').hidden = true; $('adminShell').inert = true; $('adminAccess').hidden = false;
         $('accessStatus').textContent = message; $('adminLogin').hidden = true; $('accessLogout').hidden = !currentUser;
-        productsVersion++; usersVersion++; reportVersion++; dispatchVersion++; clientsVersion++;
+        productsVersion++; usersVersion++; reportVersion++; dispatchVersion++; clientsVersion++; inventoryVersion++;
+        stockItems = []; $('inventoryList').replaceChildren();
         clients = []; $('clientList').replaceChildren(); resetClientForm();
         document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
     }
     // Ajusta las opciones visibles según el rol que devuelve el servidor.
     function roleAccess(user) {
-        ['productsStatus', 'reportStatus', 'usersStatus', 'dispatchStatus'].forEach(id => status(id));
+        ['productsStatus', 'reportStatus', 'usersStatus', 'dispatchStatus', 'inventoryStatus'].forEach(id => status(id));
         const commerce = ['administrator', 'owner'].includes(user.role), dispatch = ['administrator', 'dispatch'].includes(user.role);
         const editor = user.role === 'administrator';
         for (const [id, allowed] of Object.entries({ productos: commerce, facturas: commerce, usuarios: user.role === 'administrator', clientes: user.role === 'administrator', despacho: dispatch })) {
@@ -99,6 +101,7 @@
         document.querySelector('.sales-panel').parentElement.hidden = !commerce;
         document.querySelector('.page-heading > a').hidden = !editor;
         $('nuevoProducto').hidden = !editor;
+        $('stockPanel').hidden = !editor;
         $('productsTitle').textContent = editor ? 'Gestiona tus productos' : 'Consulta tus productos';
         document.querySelector('#productos .section-header .eyebrow').textContent = editor ? 'AGREGA PRODUCTOS A LA WEB' : 'CATÁLOGO DE LA TIENDA';
         document.querySelector('#productos .section-header h2 + p').textContent = editor ? 'Agrega una buena foto, una descripción y las etiquetas.' : 'Consulta precios y disponibilidad. La edición corresponde al administrador.';
@@ -143,7 +146,7 @@
         const tasks = [];
         if (['administrator', 'owner'].includes(currentUser.role)) tasks.push(loadProducts(), loadReport());
         if (['administrator', 'dispatch'].includes(currentUser.role)) tasks.push(loadDispatch());
-        if (currentUser.role === 'administrator') tasks.push(loadUsers(), loadClients());
+        if (currentUser.role === 'administrator') tasks.push(loadUsers(), loadClients(), loadInventory());
         await Promise.allSettled(tasks);
         $('adminConnection').textContent = document.querySelector('.connection-status:not([hidden])') ? 'Revisar conexión' : 'Actualizado'; $('refreshAdmin').disabled = false;
     }
@@ -161,6 +164,78 @@
         try { const data = await allPages(api.products, { scope: 'admin' }); if (version !== productsVersion) return; products = data; renderCatalog(); updateCatalogSummary(); renderBestSeller(); status('productsStatus'); }
         catch (error) { if (version === productsVersion) { products = []; renderCatalog(); $('catalogEmpty').hidden = true; failure(error, 'productsStatus'); } }
     }
+    async function loadInventory() {
+        if (currentUser?.role !== 'administrator') return;
+        const version = ++inventoryVersion;
+        status('inventoryStatus', 'Consultando sucursales…');
+        try {
+            const context = await api.catalogContext();
+            if (version !== inventoryVersion) return;
+            const branches = context.data.branches || [], select = $('inventoryBranch');
+            select.replaceChildren(new Option(branches.length ? 'Selecciona una sucursal' : 'No hay sucursales activas', ''));
+            for (const branch of branches) select.append(new Option(branch.name, branch.id));
+            const previous = stockBranchId || (() => { try { return localStorage.getItem('sandwichdv:admin-stock-branch') || ''; } catch { return ''; } })();
+            stockBranchId = branches.some(branch => branch.id === previous) ? previous : branches[0]?.id || '';
+            select.value = stockBranchId;
+            if (!stockBranchId) {
+                stockItems = []; renderInventory(); status('inventoryStatus', 'No hay sucursales activas para administrar.'); return;
+            }
+            try { localStorage.setItem('sandwichdv:admin-stock-branch', stockBranchId); } catch { /* La selección sigue activa hasta cerrar esta página. */ }
+            const response = await api.inventory(stockBranchId);
+            if (version !== inventoryVersion) return;
+            stockItems = response.data.items;
+            renderInventory(); status('inventoryStatus');
+        } catch (error) {
+            if (version === inventoryVersion) { stockItems = []; renderInventory(); failure(error, 'inventoryStatus'); }
+        }
+    }
+    function renderInventory() {
+        $('inventoryList').replaceChildren();
+        $('inventoryEmpty').hidden = stockItems.length > 0;
+        $('stockItemCount').textContent = `${stockItems.length} productos`;
+        const branchName = $('inventoryBranch').selectedOptions[0]?.textContent || 'la sucursal';
+        for (const item of stockItems) {
+            const row = element('article', 'stock-row'), identity = element('div', 'product-identity');
+            if (item.image) { const image = element('img', 'product-thumbnail'); image.src = item.image; image.alt = ''; image.loading = 'lazy'; identity.append(image); }
+            const details = element('div', 'product-details');
+            details.append(element('h4', '', item.name), element('p', '', `${categoryNames[item.category] || item.category}${item.visible ? '' : ' · Oculto'}${item.catalogAvailable ? '' : ' · No disponible en catálogo'}`));
+            identity.append(details);
+            const level = element('div', 'stock-level');
+            level.append(element('strong', '', String(item.quantity)), element('span', '', 'disponibles'), element('small', '', item.configured ? `${item.reserved} reservadas` : 'Sin stock configurado'));
+            const controls = element('div', 'stock-controls');
+            const decrement = element('button', 'stock-adjust-button', '−');
+            decrement.type = 'button'; decrement.dataset.stockProduct = item.productId; decrement.dataset.stockDelta = '-1';
+            decrement.setAttribute('aria-label', `Descontar una unidad de ${item.name} en ${branchName}`);
+            decrement.disabled = item.quantity < 1 || stockWrites.has(item.productId);
+            const increment = element('button', 'stock-adjust-button', '+');
+            increment.type = 'button'; increment.dataset.stockProduct = item.productId; increment.dataset.stockDelta = '1';
+            increment.setAttribute('aria-label', `Agregar una unidad de ${item.name} en ${branchName}`);
+            increment.disabled = stockWrites.has(item.productId);
+            controls.append(decrement, increment); row.append(identity, level, controls); $('inventoryList').append(row);
+        }
+    }
+    async function adjustStock(productId, delta) {
+        if (currentUser?.role !== 'administrator' || !stockBranchId || stockWrites.has(productId)) return;
+        const branchId = stockBranchId, product = stockItems.find(item => item.productId === productId);
+        if (!product) return;
+        stockWrites.add(productId); renderInventory(); status('inventoryStatus');
+        try {
+            const response = await api.adjustInventory({ branchId, productId, delta });
+            if (stockBranchId !== branchId) return;
+            stockItems = stockItems.map(item => item.productId === productId ? { ...item, ...response.data.item } : item);
+            renderInventory(); notifyCatalog();
+            showToast('Stock actualizado', `${product.name}: ${response.data.item.quantity} unidades disponibles en ${$('inventoryBranch').selectedOptions[0]?.textContent || 'la sucursal'}.`);
+        } catch (error) {
+            failure(error, 'inventoryStatus');
+            if (stockBranchId === branchId) {
+                try {
+                    const response = await api.inventory(branchId);
+                    if (stockBranchId === branchId) { stockItems = response.data.items; renderInventory(); }
+                } catch { /* Se conserva el mensaje del error original. */ }
+                if ($('inventoryStatus').hidden) status('inventoryStatus', 'No se pudo actualizar el stock. ' + errorText(error));
+            }
+        } finally { stockWrites.delete(productId); renderInventory(); }
+    }
     function productBody(product) { return { name: product.name, description: product.description, price: product.price, category: product.category, tags: product.tags, visible: product.visible, available: product.available, image: { id: product.image.id } }; }
     function acceptProduct(product) {
         const index = products.findIndex(item => item.id === product.id);
@@ -169,6 +244,7 @@
         renderCatalog(); updateCatalogSummary(); renderBestSeller();
         if (editingId === product.id) { $('productActive').checked = product.visible; $('productAvailable').checked = product.available; updatePreview(); }
         notifyCatalog();
+        if (currentUser?.role === 'administrator' && stockBranchId) loadInventory();
     }
     // Crea las filas del catálogo con los productos recibidos del servidor.
     function renderCatalog() {
@@ -486,6 +562,8 @@
         if (['administrator', 'owner'].includes(currentUser?.role)) loadReport(); if (['administrator', 'dispatch'].includes(currentUser?.role)) loadDispatch();
     }
     $('reportDate').addEventListener('change', changeDate); $('todayButton').addEventListener('click', () => { $('reportDate').value = today; changeDate(); }); $('dispatchMethod').addEventListener('change', loadDispatch);
+    $('inventoryBranch').addEventListener('change', () => { stockBranchId = $('inventoryBranch').value; loadInventory(); });
+    $('inventoryList').addEventListener('click', event => { const button = event.target.closest('[data-stock-product]'); if (button) adjustStock(button.dataset.stockProduct, Number(button.dataset.stockDelta)); });
     $('closeToast').addEventListener('click', () => { $('adminToast').hidden = true; });
     $('productSearch').addEventListener('input', renderCatalog); ['categoryFilter', 'visibilityFilter'].forEach(id => $(id).addEventListener('change', renderCatalog));
     $('reviewInactive').addEventListener('click', () => { $('productSearch').value = ''; $('categoryFilter').value = ''; $('visibilityFilter').value = 'inactive'; renderCatalog(); $('catalogoAdmin').scrollIntoView({ behavior: 'instant' }); });

@@ -89,7 +89,7 @@ export function createApp({ db, client, adapters = defaultAdapters, cards = card
       // Comprueba la sesión y los permisos antes de ejecutar la operación solicitada.
       authorizeOperation(context, service, { publicEntry: !system });
       if (method === 'get') ensure(req.body === undefined, 400, 'VALIDATION_ERROR', 'Esta consulta no admite cuerpo.');
-      if (!['S01', 'S09', 'S15', 'S19', 'C03','C07','A11'].includes(service)) parse(z.strictObject({}), req.query, 'query');
+      if (!['S01', 'S09', 'S15', 'S19', 'S21', 'C03','C07','A11'].includes(service)) parse(z.strictObject({}), req.query, 'query');
       const response = await handler(context);
       if (response.replayed) res.set('Idempotency-Replayed', 'true');
       res.status(response.status).json({ data: response.data, ...(response.meta ? { meta: response.meta } : {}), requestId: req.requestId });

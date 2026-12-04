@@ -135,7 +135,7 @@ test('Carrito: IDs distintos, nombres repetidos y renombrados conservan filas, i
   const buttons = [];
   const makeButton = (id, price) => {
     const classes = new Set(), elements = new Map();
-    const b = { dataset: {}, classList: { contains: key => classes.has(key), toggle: (key, value) => value ? classes.add(key) : classes.delete(key) }, querySelector: selector => { if (!elements.has(selector)) elements.set(selector, { setAttribute() {}, textContent: '' }); return elements.get(selector); }, addEventListener: (_name, fn) => b.handler = fn, closest: selector => selector === '.card-body' ? { querySelector: selector => ({ textContent: selector === '.card-title' ? 'Nombre repetido' : '$ ' + price.toLocaleString('es-CL') }) } : { dataset: { productId: id } } }; buttons.push(b); return b;
+    const b = { dataset: {}, classList: { contains: key => classes.has(key), toggle: (key, value) => value ? classes.add(key) : classes.delete(key) }, querySelector: selector => { if (!elements.has(selector)) elements.set(selector, { setAttribute() {}, textContent: '' }); return elements.get(selector); }, addEventListener: (_name, fn) => b.handler = fn, closest: selector => selector === '.card-body' ? { querySelector: selector => ({ textContent: selector === '.card-title' ? 'Nombre repetido' : '$ ' + price.toLocaleString('es-CL') }) } : selector === '.card' ? { querySelector: () => ({ getAttribute: () => '' }) } : { dataset: { productId: id } } }; buttons.push(b); return b;
   };
   const ids = ['1'.repeat(24), '2'.repeat(24)]; makeButton(ids[0], 6000); makeButton(ids[1], 8000);
   const context = vm.createContext({ document: { addEventListener() {}, querySelectorAll: () => buttons }, window: {}, Intl, Date });

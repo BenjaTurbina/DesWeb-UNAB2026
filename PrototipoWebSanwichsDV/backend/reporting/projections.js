@@ -1,13 +1,13 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { ensure } from '../lib/errors.js';
-import { parse, id } from '../lib/validation.js';
+import { parse, id, orderQuantity } from '../lib/validation.js';
 import { transaction } from '../db.js';
 
 const zone = 'America/Santiago';
 const identifier = value => value?.toHexString?.() || String(value);
 const money = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-const saleSchema = z.strictObject({ saleId: id, orderId: id, total: money, confirmedAt: z.date(), cancelled: z.boolean(), items: z.array(z.strictObject({ productId: id, name: z.string().max(100), quantity: z.number().int().min(1).max(99), unitPrice: money })).max(100) });
+const saleSchema = z.strictObject({ saleId: id, orderId: id, total: money, confirmedAt: z.date(), cancelled: z.boolean(), items: z.array(z.strictObject({ productId: id, name: z.string().max(100), quantity: orderQuantity, unitPrice: money })).max(100) });
 const receiptSchema = z.strictObject({ id, saleId: id, orderId: id, number: z.string().max(100), total: money, issuedAt: z.date() });
 
 // Prepara los datos de la venta que se necesitan para los reportes.

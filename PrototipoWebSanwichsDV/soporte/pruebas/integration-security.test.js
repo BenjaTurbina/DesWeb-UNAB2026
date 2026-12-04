@@ -93,8 +93,8 @@ test('M6: rotar secretos de sesión y CSRF conserva sesiones durante el traslape
   await rotateGatewaySecret('session',{file,revoke:true});await rotateGatewaySecret('csrf',{file,revoke:true});
   assert.equal(provider.readSession(cookie),null);assert.equal(provider.verifyCsrf(csrf,sid),false);assert.ok(provider.legacyRevokedBefore);
 });
-test('M6: veinte contratos conservan referencia simbólica de credencial y controles por ruta',()=>{
-  assert.equal(Object.keys(routeControls).filter(id=>/^S\d+$/.test(id)).length,20);
+  test('M6: veintidós contratos conservan referencia simbólica de credencial y controles por ruta',()=>{
+    assert.equal(Object.keys(routeControls).filter(id=>/^S\d+$/.test(id)).length,22);
   assert.equal(routeControls.A10.credential,'clients-write-token');
   for(const route of Object.values(routeControls)) assert.ok(secretCatalog[route.credential]);
   assert.equal(routeControls.S03.timeoutMs,1500);assert.equal(routeControls.S19.timeoutMs,2000);
@@ -131,12 +131,12 @@ test('M6: gRPC exige identidad autorizada con mTLS y cancela inventario al vence
   } finally {adapter.close();unauthorized.close();await server.close();}
 });
 
-test('M9: gRPC valida lotes antes de leer y entrega disponibilidad y fecha tipadas',async()=>{
+test('M9: gRPC devuelve disponibilidad tipada para lotes con stock insuficiente',async()=>{
   const adapter=grpcAdapter('orders',4500),branchId=new ObjectId(),productId=new ObjectId();let reads=0;
-  const db={collection:name=>({findOne:async()=>{reads++;return {_id:branchId,active:true};},find:()=>({toArray:async()=>{reads++;return name==='products'?[{_id:productId,name:'Producto de prueba',price:6500}]:[];}})})};
+    const db={collection:name=>({findOne:async()=>{reads++;return {_id:branchId,active:true};},find:()=>({toArray:async()=>{reads++;return name==='products'?[{_id:productId,name:'Producto de prueba',price:6500}]:name==='inventoryLevels'?[{_id:`${branchId}:${productId}`,branchId,productId,quantity:2,reserved:0}]:[];}})})};
   const server=await createGrpcServer({name:'inventory',base:4500,db});
   try {
-    await assert.rejects(adapter.checkStock({branchId,items:[{productId,quantity:100}]}),{status:422});assert.equal(reads,0);
-    const result=await adapter.checkStock({branchId,items:[{productId,quantity:1}]});assert.equal(result.all_available,true);assert.equal(result.items[0].unit_price,6500);assert.ok(Number(result.verified_at_unix)>0);
+      const excessive=await adapter.checkStock({branchId,items:[{productId,quantity:100}]});assert.equal(excessive.all_available,false);assert.equal(excessive.items[0].available,false);assert.equal(excessive.items[0].available_quantity,2);
+      const result=await adapter.checkStock({branchId,items:[{productId,quantity:1}]});assert.equal(result.all_available,true);assert.equal(result.items[0].unit_price,6500);assert.ok(Number(result.verified_at_unix)>0);
   } finally {adapter.close();await server.close();}
 });

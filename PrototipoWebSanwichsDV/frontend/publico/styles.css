@@ -141,6 +141,68 @@
 }
 
 /* Categorías compactas: acompañan el recorrido solo dentro del catálogo. */
+.catalog-branch-picker {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    background-color: #d76b00c9 !important;
+    width: min(100%, 420px);
+    margin: 0 0 16px;
+    padding: 13px 15px;
+    border: 3px solid var(--color-naranja-2-light);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.catalog-branch-label {
+    margin: 0;
+    color: rgb(39, 38, 38);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.catalog-branch-picker select {
+    width: 100%;
+    background-color: var(--color-naranja-2-light) !important;
+    border-color: var(--color-azul-1-light);
+    color: black;
+}
+
+.catalog-branch-picker select:focus {
+    border-color: var(--color-naranja-2-light);
+    box-shadow: 0 0 0 0.2rem #d76d0033;
+}
+
+#catalogoProductos .producto-imagen-marco {
+    isolation: isolate;
+}
+
+#catalogoProductos .is-out-of-stock .producto-imagen img {
+    filter: grayscale(1);
+    opacity: 0.68;
+}
+
+#catalogoProductos .stock-ribbon {
+    position: absolute;
+    z-index: 2;
+    top: 19px;
+    left: -31px;
+    width: 126px;
+    padding: 4px 0;
+    transform: rotate(-45deg);
+    background: #c62828;
+    box-shadow: 0 2px 6px #0005;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    line-height: 1.2;
+    text-align: center;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+
 .pagina-pedir {
     --alto-navbar-pedido: 100px;
     --alto-categorias-pedido: 0px;
@@ -157,6 +219,14 @@
 }
 
 @media (max-width: 1199.98px) {
+    .catalog-branch-picker {
+        width: 100%;
+    }
+
+    .catalog-branch-picker select {
+        width: 100%;
+    }
+
     .categorias-pedido {
         position: sticky;
         top: var(--alto-navbar-pedido);
@@ -482,6 +552,32 @@
     padding: 10px 24px;
 }
 
+.auth-modal .auth-header-account {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+}
+
+.auth-modal .account-logout-header {
+    flex: 0 0 auto;
+    border: 1px solid #ffffff70;
+    border-radius: 18px;
+    padding: 5px 12px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.auth-modal .account-logout-header:hover,
+.auth-modal .account-logout-header:focus-visible {
+    background: #ffffff18;
+}
+
+.auth-modal .auth-header > .btn-close { margin-left: auto; }
+
 .auth-modal .modal-title {
     font-size: 1.1rem;
 }
@@ -785,14 +881,16 @@
 .auth-modal .account-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    max-height: min(720px, calc(100dvh - 180px));
+    overflow-y: auto;
+    scrollbar-width: thin;
 }
 
 .auth-modal .account-details {
     min-width: 0;
     padding: 28px;
-    max-height: min(720px, calc(100dvh - 180px));
-    overflow-y: auto;
-    scrollbar-width: thin;
+    max-height: none;
+    overflow: visible;
 }
 
 .auth-modal .account-heading h3 {
@@ -846,6 +944,64 @@
     display: flex;
     flex-direction: column;
 }
+
+.auth-modal .account-orders {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid #ffffff35;
+}
+
+.auth-modal .account-orders-heading,
+.auth-modal .account-order-card-heading,
+.auth-modal .account-order-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.auth-modal .account-orders-heading h4 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.auth-modal .account-orders-heading > span,
+.auth-modal .account-orders-note,
+.auth-modal .account-order-meta {
+    color: #d6e5ff;
+    font-size: 12px;
+}
+
+.auth-modal .account-orders-note { margin: 8px 0 14px; }
+.auth-modal .account-orders-status { font-size: 13px; line-height: 1.5; }
+.auth-modal .account-orders-list { display: grid; gap: 12px; }
+
+.auth-modal .account-order-card {
+    padding: 15px;
+    border: 1px solid #f0b24480;
+    border-left: 4px solid #f0b244;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #173b75, #102f63);
+    color: #fff;
+    box-shadow: 0 6px 18px #071b3d35;
+}
+
+.auth-modal .account-order-card-heading > strong { font-size: 14px; }
+.auth-modal .account-order-status { border-radius: 30px; padding: 4px 8px; font-size: 10px; background: #ffffff18; }
+.auth-modal .account-order-status-payment_confirmed { color: #d7f4dc; background: #1d6a4c; }
+.auth-modal .account-order-status-cancelled { color: #f5d4ce; background: #77423b; }
+.auth-modal .account-order-meta { margin: 8px 0; }
+.auth-modal .account-order-products { font-size: 12px; line-height: 1.5; margin: 0 0 10px; }
+.auth-modal .account-order-total { display: block; text-align: right; color: #ffdc97; }
+.auth-modal .account-order-actions { justify-content: flex-start; flex-wrap: wrap; margin-top: 12px; }
+.auth-modal .account-order-actions button { border-radius: 20px; padding: 7px 11px; font: inherit; font-size: 11px; cursor: pointer; }
+.auth-modal .account-order-view { color: #fff; background: #ffffff12; border: 1px solid #ffffff70; }
+.auth-modal .account-order-cancel { color: #152f58; background: #f0b244; border: 1px solid #f0b244; font-weight: 700 !important; }
+.auth-modal .account-order-actions button:disabled { opacity: .6; cursor: wait; }
+.auth-modal .account-order-detail { margin-top: 12px; padding-top: 10px; border-top: 1px solid #ffffff30; font-size: 12px; }
+.auth-modal .account-order-detail p { margin: 0 0 7px; }
+.auth-modal .account-order-detail ul { padding-left: 18px; margin: 0 0 8px; }
+.auth-modal .account-orders-empty { margin: 0; padding: 16px; border: 1px dashed #ffffff45; border-radius: 12px; font-size: 13px; color: #d6e5ff; }
 
 .auth-modal .account-sidebar > h3 {
     font-size: 1.75rem;
@@ -1070,19 +1226,28 @@
 }
 
 /* El equipo usa un perfil compacto, sin el espacio reservado para dirección y tarjetas. */
+.auth-modal:has(.account-panel[data-account-kind='team']:not([hidden])) .modal-dialog {
+    max-width: 620px;
+}
+
 .auth-modal .account-panel[data-account-kind='team'] {
     min-height: 0;
 }
 
 .auth-modal .account-panel[data-account-kind='team'] .account-layout {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+    overflow: visible;
 }
 
 .auth-modal .account-panel[data-account-kind='team'] .account-details {
     padding: 32px;
+    width: 100%;
     max-height: none;
     overflow: visible;
 }
+
+.auth-modal .account-panel[data-account-kind='team'] .account-sidebar[hidden] { display: none; }
 
 .auth-modal .account-panel[data-account-kind='team'] .account-heading h3 {
     margin-bottom: 12px;
@@ -1112,45 +1277,28 @@
     font-size: 13px;
 }
 
-.auth-modal .account-panel[data-account-kind='team'] .account-sidebar {
-    padding: 32px;
-    border-left: 1px solid #ffffff26;
-    justify-content: center;
-}
-
-.auth-modal .account-panel[data-account-kind='team'] .account-sidebar > h3 {
-    font-size: 1.6rem;
-    line-height: 1.25;
-    margin: 0;
-    max-width: 240px;
-}
-
-.auth-modal .account-panel[data-account-kind='team'] .account-sidebar > p {
-    color: #d6e5ff;
-    font-size: 14px;
-    margin: 14px 0 0;
-}
-
 .auth-modal .account-panel[data-account-kind='team'] .account-actions {
     width: 100%;
-    margin-top: 24px;
+    margin-top: 20px;
     align-items: stretch;
 }
+
+.auth-modal #accountActions[hidden] { display: none; }
 
 .auth-modal .account-panel[data-account-kind='team'] .account-admin {
     justify-content: space-between;
     padding: 12px 16px;
     border-radius: 12px;
     border: 1px solid var(--color-naranja-2-light);
-    background: var(--color-naranja-2-light);
-    color: var(--color-azul-2-dark);
+    background: var(--color-azul-2);
+    color: #fff;
     text-decoration: none;
     font-size: 14px;
     font-weight: 700;
 }
 
 .auth-modal .account-panel[data-account-kind='team'] .account-admin:hover {
-    background: var(--color-naranja-1-light);
+    background: var(--color-azul-1);
 }
 
 .auth-modal .account-panel[data-account-kind='team'] .account-logout {
@@ -1206,6 +1354,7 @@
 @media (max-width: 767.98px) {
     .auth-modal .account-layout {
         grid-template-columns: minmax(0, 1fr);
+        max-height: calc(100dvh - 140px);
     }
 
     .auth-modal .account-details {
@@ -1228,6 +1377,7 @@
 
     .auth-modal .account-panel[data-account-kind='team'] .account-layout {
         grid-template-columns: minmax(0, 1fr);
+        max-height: none;
     }
 
     .auth-modal .account-panel[data-account-kind='team'] .account-details {

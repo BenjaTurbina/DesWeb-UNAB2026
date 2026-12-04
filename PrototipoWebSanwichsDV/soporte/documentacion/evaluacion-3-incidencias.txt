@@ -1,0 +1,93 @@
+SANDWICHDV — REGISTRO DE INCIDENCIAS Y PRUEBAS
+Insumo de trabajo para la Evaluación 3
+Fecha de revisión: 03-12-2026
+
+PROPÓSITO
+Registrar problemas reportados durante las pruebas manuales y hallazgos reproducibles en la suite automatizada. Separar defectos, correcciones aplicadas, pruebas pendientes y decisiones de alcance.
+
+ALCANCE ACORDADO
+- Se mantiene una base MongoDB unificada y el nivel actual de autonomía de datos.
+- Los diagramas UML quedan pendientes.
+- El sistema es de prueba: no maneja dinero real y no se implementará una devolución bancaria.
+- Anular un pedido cambia su estado y libera las unidades reservadas; no devuelve dinero.
+
+INCIDENCIAS MANUALES REPORTADAS
+
+1. Error branchId en el panel de stock
+Síntoma: “Unrecognized key: branchId”; el panel mostraba cero productos.
+Estado: pendiente de retest manual final. El contrato y sus pruebas automatizadas quedaron actualizados; confirmar en navegador que ya no aparezca el error.
+Retest: como administrador, consultar y ajustar stock cambiando de sucursal; verificar que la respuesta devuelva los productos correctos.
+
+2. inventoryLevels no aparecía en MongoDB Compass
+Estado: resuelto según la comprobación posterior del usuario: el stock persistía y la colección/cambio ya era visible.
+Nota: diferenciar un filtro de búsqueda de Compass de una falla real de persistencia.
+
+3. Cantidades de compra superiores al stock
+Síntoma: se podían seleccionar cantidades exageradas en el catálogo.
+Estado: la validación existe en servidor al cotizar/registrar. La prueba gRPC ahora comprueba que un lote de 100 unidades se informa como no disponible y muestra la cantidad real restante; el flujo de compra debe impedir continuar.
+Retest: configurar 3 unidades, pedir 4 o más y confirmar rechazo con producto y cantidad restante; el stock no debe quedar negativo.
+
+4. El carrito se vaciaba al volver desde checkout
+Estado: persistencia entre carta y checkout implementada; la fase de stock fue dada por completa por el usuario.
+Retest: agregar varios productos, volver desde checkout, cambiar cantidades y confirmar que filas y total se conservan.
+
+5. Pedido visible para administración y ausente del perfil del cliente
+Estado: pendiente de reproducir/cerrar. Marcar el pedido como entregado no debería ocultarlo del historial.
+Retest: revisar GET /api/v1/me/orders. Si devuelve lista vacía, comparar orders.clientId con el usuario autenticado; si da 404, comprobar que el servidor tenga la ruta actual; si da 401/403, revisar sesión y rol.
+
+6. Etiquetas repetidas de disponibilidad
+Cambio aplicado: producto disponible sin etiqueta; agotado con imagen desaturada y banda diagonal “Agotado”.
+Estado: visual implementado; hacer revisión visual final.
+
+7. Controles del perfil
+Cambios aplicados: “Cerrar sesión” se movió al encabezado; el perfil de equipo pasó a una columna y el acceso de administración quedó debajo del formulario.
+Estado: cambios visuales implementados.
+
+8. Anulación y dinero
+Decisión: no hay devolución bancaria en este prototipo. La UI/código no debe afirmar que se devolvió dinero. Un pedido entregado no debe poder anularse desde el flujo normal.
+
+RESULTADOS DE PRUEBAS AUTOMATIZADAS
+Revisión inicial: npm test terminó con código 1 por expectativas de permisos antiguas, contratos ausentes/desactualizados, una preparación de inventario duplicada y un doble DOM incompleto en la prueba del carrito. Varias fallas de sistemas eran consecuencias de la primera prueba interrumpida y de consultar una fila arbitraria de inventario.
+Correcciones aplicadas en esta revisión: contratos de inventario y pedidos recientes regenerados (47 operaciones); permisos y anulación alineados con la política actual; seed de stock actualizado idempotentemente; pruebas de inventario filtran la sucursal/producto correctos; prueba gRPC refleja disponibilidad insuficiente; doble DOM del carrito representa la tarjeta y su imagen.
+Verificación posterior: `npm test` pasó con 251/251 pruebas; `npm run docs:contracts` generó y validó 47 operaciones; la prueba aislada del carrito afectado pasó (1/1). La suite cubre pruebas automatizadas, no sustituye el retest visual manual en el navegador.
+
+A. Expectativa de permisos de anulación desactualizada
+Pruebas: soporte/pruebas/permissions.test.js y soporte/pruebas/services.test.js.
+Resultado: tests antiguos esperan 403 cuando el cliente anula su propio pedido; el servidor respondió 200, según el requisito posterior de anulación propia. Para un pedido ajeno, un test esperaba 403 y recibió 404, que oculta que el recurso exista.
+Acción aplicada: matriz y tests separan pedido propio, ajeno y entregado; el propio permitido devuelve 200, el ajeno 404 y entregado 409. La anulación de un pedido pagado registra refundRequested como dato de prueba y refundProcessed=false.
+
+B. Catálogo de contratos y conteos antiguos
+Pruebas: access-security.test.js, integration-security.test.js y permissions.test.js.
+Resultado: el recuento de controles S esperaba 20 y encontró 22 (incluye S21/S22 de stock). access-security.test.js intenta leer soporte/documentacion/contratos/catalogo-operaciones.json, archivo que no está en el repo.
+Acción aplicada: catálogo generado de nuevo con 47 operaciones (S01–S22, A01–A15 y C01/C02/C03/C04/C06/C07/C08/C09/C10/C11), incluidos permisos de S21/S22/C11 y acceso de cliente a su propia anulación en S18.
+
+C. Contrato de consulta gRPC de stock
+Prueba: integration-security.test.js, “M9: gRPC valida lotes antes de leer y entrega disponibilidad y fecha tipadas”.
+Resultado: esperaba error 422 ante cantidad 100; CheckBulkStock informa la disponibilidad con available=false. El flujo de pedidos debe convertir la falta de stock en rechazo de cotización/registro.
+Acción aplicada: el test verifica respuesta tipada con available=false y available_quantity real; los endpoints de cotización/registro mantienen el rechazo de pedidos por sobre el stock.
+
+D. Datos semilla duplicados en systems.test.js
+Resultado: E11000 al insertar inventoryLevels con el mismo _id. seed(db) ya crea ese nivel y el hook del test vuelve a insertarlo. Los tests dependientes fallan en cascada al no completarse el hook.
+Acción aplicada: el fixture actualiza o crea el nivel objetivo mediante upsert. Las comprobaciones consultan el registro de la sucursal y producto probado, no una fila arbitraria de inventoryLevels.
+
+E. Cookie de sesión copiada
+Prueba: access-security.test.js documenta que una copia completa de la cookie puede reutilizar la sesión hasta su expiración/cierre. Otra prueba confirma que cerrar sesión revoca la copia.
+Clasificación: sesión tipo bearer; no es acceso anónimo. Una cookie sustraída puede reutilizarse mientras permanezca activa.
+Para el informe: documentar duración, HttpOnly/SameSite/Secure y revocación; considerar el riesgo residual de robo de cookie.
+
+REVISIÓN PREVIA AL PUSH
+- git diff --check terminó sin errores de whitespace; mostró solo avisos de conversión LF/CRLF.
+- .local/ está en .gitignore y git ls-files .local devolvió cero archivos rastreados.
+- Revisar los archivos no rastreados antes de git add: incluir solo artefactos que deban formar parte de la entrega; nunca incluir .env ni .local.
+- Confirmar el resultado de la última ejecución completa de npm test antes de presentar el build como validado.
+
+RETEST MANUAL PENDIENTE
+1. Stock por sucursal: ajuste administrativo, cambio de sucursal, exceso de cantidad y stock no negativo.
+2. Carrito: ida y vuelta carta/checkout conserva cantidades y total.
+3. Historial: pedido propio visible antes y después de pago/entrega; pedido ajeno inaccesible.
+4. Anulación: propio permitido solo en estados admitidos; entregado/ajeno rechazado; stock/auditoría coherentes; ningún mensaje promete devolución.
+5. Panel stock: sin “Unrecognized key: branchId”.
+6. Interfaz en navegador: recorrer pedido de cliente, perfil/historial, solicitud de anulación de prueba y panel de stock por sucursal; verificar los textos y que no aparezca “Unrecognized key: branchId”.
+
+NOTA
+401, 403, 404, 409 y 422 pueden ser respuestas correctas en pruebas negativas. El fallo ocurre cuando la respuesta contradice el caso esperado, expone datos, acepta una operación no autorizada o deja estado/stock inconsistente. No incluir cookies, claves, direcciones ni datos personales en capturas o informe.

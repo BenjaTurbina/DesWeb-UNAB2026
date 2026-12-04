@@ -18,6 +18,8 @@ import s17 from './services/administracion/s17-actualizar-usuario.js';
 import s18 from './services/administracion/s18-anular-compra.js';
 import s19 from './services/despacho/s19-consultar-cola-despacho.js';
 import s20 from './services/despacho/s20-obtener-orden-despacho.js';
+import s21 from './services/administracion/s21-consultar-stock.js';
+import s22 from './services/administracion/s22-ajustar-stock.js';
 import { withPolicies } from './access/policies.js';
 
 // Relaciona cada dirección de la API con el servicio que la atiende.
@@ -41,5 +43,7 @@ export const routes = withPolicies([
   ['S17', 'put', '/users/:userId', s17],
   ['S18', 'put', '/orders/:orderId/cancellation', s18],
   ['S19', 'get', '/dispatch-orders', s19],
-  ['S20', 'get', '/orders/:orderId/dispatch-note', s20]
+  ['S20', 'get', '/orders/:orderId/dispatch-note', s20],
+  ['S21', 'get', '/inventory', s21],
+  ['S22', 'post', '/inventory/adjustments', s22]
 ]);

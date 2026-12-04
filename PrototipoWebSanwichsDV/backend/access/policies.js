@@ -1,7 +1,7 @@
 import { ApiError, ensure } from '../lib/errors.js';
 import { accountReady, csrf, internal, requireRoles } from '../lib/security.js';
 
-// Cada operación tiene sus propios permisos según el rol y el tipo de acceso.
+
 const staff = ['administrator', 'owner', 'cashier', 'dispatch'];
 export const operationPolicies = Object.freeze({
   S01: { access: 'public', adminRoles: ['administrator', 'owner'] },
@@ -16,16 +16,24 @@ export const operationPolicies = Object.freeze({
   S13: { access: 'technical', purpose: 'payment', caller: 'payments' },
   S14: { access: 'cashier-or-service', roles: ['cashier'], purpose: 'receipt', caller: 'billing' },
   S15: { roles: ['administrator'] }, S16: { roles: ['administrator'] },
-  S17: { roles: ['administrator'] }, S18: { roles: ['administrator'] },
+  S17: { roles: ['administrator'] }, S18: { roles: ['administrator', 'client'] },
   S19: { roles: ['administrator', 'dispatch'] }, S20: { roles: ['administrator', 'dispatch'] },
+  S21: { roles: ['administrator'] }, S22: { roles: ['administrator'] },
   A01: { roles: ['client', ...staff] },
   A02: { roles: ['client'] }, A03: { roles: ['client'] }, A04: { roles: ['client'] },
-  A05: { access: 'public' }, C01: { access: 'public' }, C02: { roles: ['client'] }, C03: { roles: ['cashier'] },
-  A06: { access: 'anonymous' }, A07: { access: 'anonymous' }, A08: { access: 'anonymous' }, A09: { access: 'anonymous' },
-  A10:{roles:['client']},
-  A11:{roles:['administrator']}, A12:{roles:['administrator']}, A13:{roles:['administrator']}, A14:{roles:['administrator']}, A15:{roles:['administrator']},
-  C10:{roles:['administrator','dispatch']},
-  C04:{roles:['client','administrator','dispatch']}, C06:{roles:['client','administrator','dispatch']}, C07:{access:'public'}, C08:{roles:['administrator','dispatch']}, C09:{roles:['administrator','owner']}
+  A05: { access: 'public' },
+  A06: { access: 'anonymous' }, A07: { access: 'anonymous' },
+  A08: { access: 'anonymous' }, A09: { access: 'anonymous' },
+  A10: { roles: ['client'] },
+  A11: { roles: ['administrator'] }, A12: { roles: ['administrator'] },
+  A13: { roles: ['administrator'] }, A14: { roles: ['administrator'] },
+  A15: { roles: ['administrator'] },
+  C01: { access: 'public' }, C02: { roles: ['client'] },
+  C03: { roles: ['cashier'] },
+  C04: { roles: ['client', 'administrator', 'dispatch'] },
+  C06: { roles: ['client', 'administrator', 'dispatch'] },
+  C07: { access: 'public' }, C08: { roles: ['administrator', 'dispatch'] },
+  C09: { roles: ['administrator', 'owner'] }, C10: { roles: ['administrator', 'dispatch'] }, C11: { roles: ['client'] }
 });
 
 export function withPolicies(routes) {
@@ -39,7 +47,6 @@ export function withPolicies(routes) {
 export function authorizeOperation(ctx, service, { publicEntry = true } = {}) {
   const policy = operationPolicies[service];
   ensure(policy, 403, 'FORBIDDEN', 'La operación no tiene una política de acceso.');
-  // Distingue las llamadas internas de las acciones que puede realizar una cuenta del sitio.
   if (policy.access === 'technical' || (policy.access === 'cashier-or-service' && ctx.req.get('Authorization'))) {
     ensure(!publicEntry, 403, 'PRIVATE_ROUTE_REQUIRED', 'Esta operación técnica solo está disponible en la red privada.');
     ensure(ctx.req.serviceActor === policy.caller, 403, 'SERVICE_CALLER_FORBIDDEN', 'La identidad técnica no puede ejecutar esta operación.');
@@ -57,7 +64,7 @@ const pattern = route => new RegExp('^' + route.split('/').map(part => part.star
 export function methodBoundary(routes) {
   const resources = routes.map(([, method, path]) => ({ method: method.toUpperCase(), path: pattern(path) }));
   return (req, res, next) => {
-    // Se impide borrar productos, pedidos y usuarios para conservar su historial.
+    // La eliminación histórica no existe; A04 sigue permitiendo eliminar la tarjeta propia.
     if (req.method === 'DELETE' && /^\/(?:products|orders|users)(?:\/[^/]+)?\/?$/i.test(req.path)) {
       return next(new ApiError(403, 'HISTORICAL_DELETE_FORBIDDEN', 'Los registros históricos no se eliminan mediante esta API.'));
     }

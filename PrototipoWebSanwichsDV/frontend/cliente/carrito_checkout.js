@@ -19,7 +19,8 @@
         const productId = /^[a-f\d]{24}$/i.test(item.productId || '') ? item.productId : undefined;
         const promotionId = /^[a-f\d]{24}$/i.test(item.promotionId || '') ? item.promotionId : undefined;
         const unitsPerItem = Number.isSafeInteger(item.unitsPerItem) && item.unitsPerItem >= 1 && item.unitsPerItem <= 99 ? item.unitsPerItem : 1;
-        return { name: item.name.trim(), price: item.price, quantity: item.quantity, image, productId, promotionId, unitsPerItem };
+        const chargedUnits = Number.isSafeInteger(item.chargedUnits) && item.chargedUnits >= 1 && item.chargedUnits <= unitsPerItem ? item.chargedUnits : 1;
+        return { name: item.name.trim(), price: item.price, quantity: item.quantity, image, productId, promotionId, unitsPerItem, chargedUnits };
     }
 
     // Recupera el carrito de esta pestaña y descarta las filas que no sean válidas.

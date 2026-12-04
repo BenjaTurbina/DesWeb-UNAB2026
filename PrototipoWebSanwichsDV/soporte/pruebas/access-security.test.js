@@ -58,13 +58,13 @@ test('Acceso: las 44 rutas rechazan roles incorrectos antes de reenviar, aunque 
   const expected = {
     S01: everyone, S02: ['visitor'], S03: everyone, S04: ['visitor'], S05: ['visitor', 'client'],
     S06: ['client'], S07: ['client'], S08: ['client'], S09: ['administrator', 'owner'], S10: ['administrator'], S11: ['administrator'],
-    S12: [], S13: [], S14: ['cashier'], S15: ['administrator'], S16: ['administrator'], S17: ['administrator'], S18: ['administrator'], S19: ['administrator', 'dispatch'], S20: ['administrator', 'dispatch'],
+    S12: [], S13: [], S14: ['cashier'], S15: ['administrator'], S16: ['administrator'], S17: ['administrator'], S18: ['administrator','client'], S19: ['administrator', 'dispatch'], S20: ['administrator', 'dispatch'], S21:['administrator'], S22:['administrator'],
     A01: staff, A02: ['client'], A03: ['client'], A04: ['client'], A05: everyone, A06: ['visitor'], A07: ['visitor'], A08: ['visitor'], A09: ['visitor'], A10: ['client'],
     A11: ['administrator'], A12: ['administrator'], A13: ['administrator'], A14: ['administrator'], A15: ['administrator'],
-    C01: everyone, C02: ['client'], C03: ['cashier'], C04: ['client', 'administrator', 'dispatch'], C06: ['client', 'administrator', 'dispatch'], C07: everyone, C08: ['administrator', 'dispatch'], C09: ['administrator', 'owner'], C10: ['administrator', 'dispatch']
+    C01: everyone, C02: ['client'], C03: ['cashier'], C04: ['client', 'administrator', 'dispatch'], C06: ['client', 'administrator', 'dispatch'], C07: everyone, C08: ['administrator', 'dispatch'], C09: ['administrator', 'owner'], C10: ['administrator', 'dispatch'], C11:['client']
   };
-  assert.equal(catalog.operations.length, 44);
-  assert.equal(Object.keys(expected).length, 44);
+  assert.equal(catalog.operations.length, 47);
+  assert.equal(Object.keys(expected).length, 47);
   for (const operation of catalog.operations) for (const role of everyone) {
     const actor = identities[role], count = forwarded.length, example = operation.exampleRequest;
     const call = request(entry)[operation.method.toLowerCase()](example.url).set('Cookie', actor.cookie)

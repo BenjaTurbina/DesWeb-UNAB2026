@@ -184,10 +184,11 @@ test('S06/S07/S08/S13/S14/S18/S19/S20/S09: pedido a reporte sin duplicar cobros 
   const beforeCancel = await admin.agent.get(`/api/v1/sales-reports?from=${today}&to=${today}&groupBy=hour`).expect(200);
   assert.equal(beforeCancel.body.data.summary.collectedTotal, 13000);
   assert.equal(beforeCancel.body.data.summary.validSalesCount, 1);
-  assert.equal((await customer.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Cambio de planes del cliente' })).status, 403);
-  const cancelled = await admin.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Cambio de planes del cliente' });
+  const customerCancellation = await customer.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Solicitud de reembolso solo para prueba; no se procesa devolución real.' });
+  assert.equal(customerCancellation.status, 200); assert.equal(customerCancellation.body.data.refundProcessed, false); assert.equal(customerCancellation.body.data.cancellation.refundRequested, true);
+  const cancelled = await admin.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Solicitud de reembolso solo para prueba; no se procesa devolución real.' });
   assert.equal(cancelled.status, 200); assert.equal(cancelled.body.data.refundProcessed, false);
-  assert.equal((await admin.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Cambio de planes del cliente' })).status, 200);
+  assert.equal((await admin.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Solicitud de reembolso solo para prueba; no se procesa devolución real.' })).status, 200);
   assert.equal((await admin.mutate('put', `/orders/${order.id}/cancellation`, { reason: 'Un motivo completamente distinto' })).status, 409);
   await dispatcher.agent.get(`/api/v1/orders/${order.id}/dispatch-note`).expect(409);
   const afterCancel = await admin.agent.get(`/api/v1/sales-reports?from=${today}&to=${today}`).expect(200);

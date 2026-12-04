@@ -11,7 +11,7 @@ export async function stockCommand(db, input, session) {
     for (const line of input.items) {
       const _id = `${input.branchId}:${line.productId}`;
       const level = await db.collection('inventoryLevels').findOne({ _id }, options);
-      if (!level) continue; // Solo se descuenta stock cuando hay un registro de existencias.
+      ensure(level, 409, 'OUT_OF_STOCK', 'La sucursal todavía no tiene stock configurado para este producto.');
       const reserved = await db.collection('inventoryLevels').findOneAndUpdate({ _id, quantity: { $gte: line.quantity } }, { $inc: { quantity: -line.quantity, reserved: line.quantity } }, { ...options, returnDocument: 'after' });
       ensure(reserved, 409, 'OUT_OF_STOCK', 'La sucursal no dispone de las unidades solicitadas.');
       tracked.push({ levelId: _id, quantity: line.quantity });

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { ensure } from '../lib/errors.js';
-import { parse, id, oid } from '../lib/validation.js';
+import { parse, id, oid, orderQuantity } from '../lib/validation.js';
 
-const lines=z.array(z.strictObject({product_id:id,quantity:z.number().int().min(1).max(99)})).min(1).max(100).refine(items=>new Set(items.map(item=>item.product_id)).size===items.length);
+const lines=z.array(z.strictObject({product_id:id,quantity:orderQuantity})).min(1).max(100).refine(items=>new Set(items.map(item=>item.product_id)).size===items.length);
 export async function checkBulkStock(db, raw, cancelled=()=>false) {
   const input=parse(z.strictObject({items:lines,branch_id:id,transaction_ticket:z.string().max(64).optional()}),raw);
   const options=input.transaction_ticket?{session:{ticket:input.transaction_ticket}}:{};
@@ -23,7 +23,8 @@ export async function checkBulkStock(db, raw, cancelled=()=>false) {
   const byId=new Map(products.map(product=>[product._id.toHexString(),product])),byLevel=new Map(levels.map(level=>[level._id,level]));
   const items=input.items.map(line=>{
     const product=byId.get(line.product_id),level=byLevel.get(`${input.branch_id}:${line.product_id}`);
-    return {product_id:line.product_id,name:product?.name || '',unit_price:product?.price || 0,available:Boolean(product && (!level || level.quantity>=line.quantity))};
+    const availableQuantity=product && level ? level.quantity : 0;
+    return {product_id:line.product_id,name:product?.name || '',unit_price:product?.price || 0,available:Boolean(product && level && availableQuantity>=line.quantity),available_quantity:availableQuantity};
   });
   return {items,all_available:items.every(item=>item.available),verified_at_unix:String(Math.floor(Date.now()/1000))};
 }

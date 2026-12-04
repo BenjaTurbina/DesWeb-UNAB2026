@@ -15,14 +15,17 @@ export const routeControls=Object.freeze({
   S14:{timeoutMs:15000,credential:'billing-service-token'}, S15:{timeoutMs:3000,credential:'clients-admin-token'},
   S16:{timeoutMs:5000,credential:'clients-admin-token'}, S17:{timeoutMs:5000,credential:'clients-admin-token'},
   S18:{timeoutMs:10000,credential:'orders-service-token'}, S19:{timeoutMs:2000,credential:'dispatch-service-token'},
-  S20:{timeoutMs:2000,credential:'dispatch-service-token'}
+  S20:{timeoutMs:2000,credential:'dispatch-service-token'},
+  S21:{timeoutMs:3000,credential:'inventory-read-token'},
+  S22:{timeoutMs:5000,credential:'inventory-write-token'}
 });
 const schemas={
   S02:z.strictObject({email,password}), S04:registration, S05:z.strictObject({email}), S06:quoteInput,
   S07:z.strictObject({quoteId:id}), S08:z.strictObject({orderId:id,paymentMethod:z.enum(['card','webpay'])}),
+  S22:z.strictObject({branchId:id,productId:id,delta:z.number().int().min(-10000).max(10000).refine(value=>value!==0)}),
   S10:productEditable,S11:productEditable,S16:userEditable,S17:userEditable,S18:z.strictObject({reason:text(5,300)})
 };
-const querySchemas={S01:filters.products,S09:filters.reports,S15:filters.users,S19:filters.dispatch};
+const querySchemas={S01:filters.products,S09:filters.reports,S15:filters.users,S19:filters.dispatch,S21:z.strictObject({branchId:id})};
 export class RequestContractPolicy {
   async apply({req,route}) {
     const service=route.service;

@@ -1,6 +1,6 @@
 # Backend de SandwichDV
 
-SandwichDV es una tienda de sándwiches, wraps y bebidas que permite comprar con retiro en sucursal o entrega a domicilio. Su backend administra las cuentas, el catálogo, los pedidos, los pagos y las tareas del restaurante. Utiliza JavaScript, Node.js, Express y MongoDB.
+SandwichDV es una tienda de sándwiches, wraps y bebidas que permite comprar con retiro en sucursal o entrega a domicilio. El backend administra las cuentas, el catálogo, los pedidos, los pagos y las tareas del restaurante. Utiliza JavaScript, Node.js, Express y MongoDB.
 
 Puede consultarse mediante la API sin utilizar las pantallas del frontend. Las pantallas incluidas permiten demostrar las operaciones de forma visual. La instalación se realiza desde la raíz del proyecto, donde están `package.json`, los scripts y la configuración. Este README sirve como guía de uso; la explicación detallada de las decisiones y del desarrollo se encuentra en el informe de la entrega.
 
@@ -154,77 +154,20 @@ La aprobación se comprueba desde el backend con el proveedor; cerrar la ventana
 
 Las capturas acompañan la guía para mostrar cómo se utilizan las operaciones del backend desde la aplicación y la terminal. La revisión de la arquitectura, las decisiones y los resultados completos se mantiene en el informe.
 
-Las imágenes se guardan en `backend/capturas/`. La secuencia muestra el inicio de la aplicación, el acceso de un cliente y la edición de un producto que después aparece en la tienda y en el carrito.
+Las imágenes están pendientes de incorporación. Se guardarán dentro de `backend/capturas/` y cada una llevará una explicación breve de la acción realizada. Para demostrar la relación entre las pantallas, conviene usar el mismo producto en las capturas del catálogo y el mismo pedido en las de pago, caja, comprobante y despacho.
 
-### Inicio de la aplicación
+| Captura | Qué debe verse | Acción que se explicará |
+|---|---|---|
+| `01-servicios.png` | Terminal con el inicio completado y el resultado de `npm run services:status`, ejecutado en otra terminal. | Inicio del backend y comprobación de los servicios internos. |
+| `02-correo-verificado.png` | Mensaje de la aplicación que confirma la verificación de una cuenta de cliente. | Activación de la cuenta después de ingresar el código recibido por correo. |
+| `03-producto-administracion.png` | Producto guardado en el panel de administración, con su nombre y precio visibles. | Creación o modificación de un producto desde una cuenta autorizada. |
+| `04-producto-tienda.png` | El mismo producto y precio en la página Pedir. | Consulta del catálogo guardado en la base de datos y publicación de los cambios. |
+| `05-pago-confirmado.png` | Regreso a SandwichDV después de pagar con una tarjeta ficticia, con el resultado aprobado visible. | Comprobación del pago de prueba desde el backend. |
+| `06-venta-caja.png` | Venta del pedido anterior en la caja del cajero, con monto y estado del comprobante. | Registro de la venta después de confirmar el pago. |
+| `07-comprobante.png` | Comprobante abierto, con su número, productos, total y aviso de documento de prueba. | Generación y consulta del comprobante de la compra. |
+| `08-despacho.png` | Pedido pagado en la lista de despacho o su comanda abierta. | Consulta del pedido para preparar la entrega o el retiro. |
 
-Se ejecuta `npm start` desde la raíz del proyecto. Al completar el inicio, la terminal muestra el enlace local para abrir la tienda.
-
-![Inicio de SandwichDV desde PowerShell y enlace de acceso a la tienda](capturas/01-servicios.png)
-
-### Registro y verificación de correo
-
-Después del registro, la aplicación solicita un código de seis dígitos. La pantalla informa que el servidor de correo aceptó el envío y permite consultar su estado o pedir otro código después de la espera indicada.
-
-![Formulario para ingresar el código de verificación del correo](capturas/02a-solicitud-codigo.png)
-
-El cliente recibe un mensaje de SandwichDV con el código y las instrucciones para utilizarlo. El código tiene una duración de diez minutos y solo puede usarse una vez.
-
-![Correo recibido con el código de verificación de SandwichDV](capturas/02b-correo-codigo.png)
-
-Al completar la verificación e iniciar sesión, el cliente puede abrir su perfil. Desde este apartado consulta sus datos, modifica su nombre y dirección y accede a las opciones de tarjetas de prueba.
-
-![Perfil de la cuenta de cliente después del registro y el inicio de sesión](capturas/02c-cuenta-creada.png)
-
-### Edición de un producto
-
-El administrador utiliza el formulario para editar el nombre, descripción, precio, imagen y etiquetas del producto. La vista previa permite revisar su presentación antes de guardar. En este ejemplo se muestra el producto Wrap de carne picante con un precio de $8.990.
-
-![Edición del Wrap de carne picante y su vista previa en administración](capturas/03-producto-administracion.png)
-
-### Producto publicado y resumen del carrito
-
-La página Pedir muestra el mismo producto con su imagen, descripción, etiquetas y precio. Esta pantalla utiliza el catálogo consultado al backend.
-
-![Wrap de carne picante publicado en el catálogo con un precio de 8990 pesos](capturas/04-producto-tienda.png)
-
-El resumen de compra incluye dos unidades del producto editado, junto con los demás artículos del carrito. En esta captura se muestran seis unidades en total y un importe de $33.430. Todavía falta consultar el total en el servidor y confirmar el pedido antes de continuar al pago.
-
-![Resumen del carrito con seis unidades y el botón Consultar total](capturas/04b-resumen-carrito.png)
-
-### Pago de prueba con Webpay
-
-Después de consultar el total y confirmar el pedido, el cliente continúa a Webpay. La pasarela muestra un monto de $33.430 y permite seleccionar el pago con tarjeta.
-
-![Selección del medio de pago en Webpay por un monto de 33430 pesos](capturas/05a-webpay-medio-pago.png)
-
-Se utiliza una tarjeta ficticia del ambiente de integración. El formulario del banco simulado solicita el RUT y la clave de prueba para completar la autenticación.
-
-![Autenticación bancaria simulada de Transbank con los datos de prueba](capturas/05b-webpay-autenticacion.png)
-
-Al regresar a SandwichDV, la aplicación informa que Webpay confirmó el pago de prueba. El resultado se comprueba desde el backend con el proveedor. La pantalla recuerda que este ambiente no realiza cobros reales.
-
-![Confirmación del pago de prueba al regresar a SandwichDV](capturas/05-pago-confirmado.png)
-
-### Venta registrada en caja
-
-El cajero consulta los movimientos de su caja. La captura muestra una venta aprobada por $33.430, una boleta emitida y ninguna pendiente. También aparece el estado de correo enviado y el botón para abrir el comprobante.
-
-![Panel de caja con la venta aprobada, el comprobante emitido y el correo enviado](capturas/06-venta-caja.png)
-
-### Comprobante de la compra
-
-Al seleccionar Ver boleta, se abre el comprobante generado para la venta. Incluye el número de pedido, los productos, sus cantidades y el total de $33.430. El documento indica que es de prueba y no tiene validez tributaria; también permite imprimirlo o guardarlo como PDF.
-
-![Comprobante de prueba con los productos del pedido y su total de 33430 pesos](capturas/07-comprobante.png)
-
-### Orden de despacho
-
-El equipo autorizado abre la comanda del mismo pedido. En ella se muestran el pago confirmado, las cantidades que deben prepararse y la modalidad de retiro en el local de Providencia. La opción Imprimir orden permite obtener una copia para la preparación. Esta captura muestra la consulta de la comanda antes de registrar la entrega.
-
-![Orden de despacho del pedido pagado con retiro en Providencia](capturas/08-despacho.png)
-
-La venta de caja, el comprobante y la comanda muestran el mismo número de pedido, lo que permite seguir la compra entre las distintas pantallas.
+Las capturas deben permitir leer los datos principales. Se pueden recortar u ocultar los datos personales que no sean necesarios; no deben mostrar contraseñas, códigos vigentes, claves de proveedores ni cookies de sesión.
 
 ## Configuración y limitaciones
 
