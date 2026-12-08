@@ -138,12 +138,40 @@ test('Carrito: IDs distintos, nombres repetidos y renombrados conservan filas, i
     const b = { dataset: {}, classList: { contains: key => classes.has(key), toggle: (key, value) => value ? classes.add(key) : classes.delete(key) }, querySelector: selector => { if (!elements.has(selector)) elements.set(selector, { setAttribute() {}, textContent: '' }); return elements.get(selector); }, addEventListener: (_name, fn) => b.handler = fn, closest: selector => selector === '.card-body' ? { querySelector: selector => ({ textContent: selector === '.card-title' ? 'Nombre repetido' : '$ ' + price.toLocaleString('es-CL') }) } : selector === '.card' ? { querySelector: () => ({ getAttribute: () => '' }) } : { dataset: { productId: id } } }; buttons.push(b); return b;
   };
   const ids = ['1'.repeat(24), '2'.repeat(24)]; makeButton(ids[0], 6000); makeButton(ids[1], 8000);
-  const context = vm.createContext({ document: { addEventListener() {}, querySelectorAll: () => buttons }, window: {}, Intl, Date });
+  const context = vm.createContext({ document: { addEventListener() {}, querySelectorAll: () => buttons, getElementById: () => null }, window: {}, Intl, Date });
   vm.runInContext(await fs.readFile(new URL('../../frontend/publico/acciones_pedir.js', import.meta.url), 'utf8'), context); vm.runInContext('renderizarCarrito=()=>{}; inicializarBotonesCarrito();', context);
   for (const b of buttons) b.handler.call(b, { target: { closest: () => null } });
   let lines = vm.runInContext('Object.values(carrito)', context); assert.equal(lines.length, 2); assert.equal(lines.reduce((sum, line) => sum + line.precio * line.cantidad, 0), 14000);
   context.products = ids.map((id, index) => ({ id, name: 'Nuevo nombre igual', price: index ? 8000 : 6000 })); vm.runInContext('actualizarCarritoDesdeCatalogo(products)', context);
   lines = vm.runInContext('Object.values(carrito)', context); assert.equal(lines.length, 2); assert.ok(lines.every(line => line.cantidad === 1 && line.nombre === 'Nuevo nombre igual'));
+});
+
+test('Carrito: limita productos y promociones al stock de la sucursal y avisa si el carrito queda sobre el nuevo stock', async () => {
+  const id = '3'.repeat(24), classes = new Set(), status = { textContent: '', hidden: true };
+  const card = { dataset: { productId: id, branchAvailableQuantity: '3' }, querySelector: () => ({ textContent: '$ 6.500' }) };
+  const button = {
+    dataset: {}, classList: { contains: key => classes.has(key), toggle: (key, value) => value ? classes.add(key) : classes.delete(key) },
+    querySelector: selector => selector === '.controles-extra' ? { setAttribute() {} } : { textContent: '', setAttribute() {} },
+    addEventListener: (_name, fn) => button.handler = fn,
+    closest: selector => selector === '.card-body' ? { querySelector: value => ({ textContent: value === '.card-title' ? 'Producto de prueba' : '$ 6.500' }) } : selector === '.bloque_producto' ? card : selector === '.card' ? { querySelector: () => ({ getAttribute: () => '' }) } : null
+  };
+  const context = vm.createContext({
+    document: { addEventListener() {}, querySelectorAll: selector => selector === '.bloque_producto .btn-dark' ? [button] : [card], querySelector: () => card, getElementById: name => name === 'cartStockStatus' ? status : null },
+    window: { SandwichCatalogContext: { selectedBranch: { name: 'Recoleta' }, promotions: [{ productId: id, requiredUnits: 2, chargedUnits: 1, id: '4'.repeat(24) }] } },
+    Intl, Date
+  });
+  vm.runInContext(await fs.readFile(new URL('../../frontend/publico/acciones_pedir.js', import.meta.url), 'utf8'), context);
+  vm.runInContext('renderizarCarrito=()=>{}; inicializarBotonesCarrito(); esMartesEnSantiago=()=>true;', context);
+  const clickAdd = () => button.handler.call(button, { target: { closest: selector => selector === '.btn-sumar' ? {} : null } });
+  clickAdd(); clickAdd(); clickAdd(); clickAdd();
+  assert.equal(vm.runInContext('Object.values(carrito)[0].cantidad', context), 3);
+  assert.equal(status.hidden, false); assert.match(status.textContent, /Recoleta.*máximo actual de 3.*carrito ya contiene 3/);
+  vm.runInContext('carrito = Object.create(null); carrito[claveCarrito("'+id+'") ]={productId:"'+id+'",cantidad:2,unitsPerItem:1}; agregarPromo2x1();', context);
+  assert.equal(vm.runInContext('Object.values(carrito).reduce((sum,item)=>sum+item.cantidad*(item.unitsPerItem||1),0)', context), 2);
+  assert.match(status.textContent, /máximo actual de 3.*carrito ya contiene 2/);
+  card.dataset.branchAvailableQuantity = '1';
+  assert.equal(vm.runInContext('validarStockCarrito()', context), false);
+  assert.match(status.textContent, /Tu carrito supera el stock de Recoleta/);
 });
 
 test('Concurrencia: conflictos transitorios no abren el circuito de almacenamiento', async () => {

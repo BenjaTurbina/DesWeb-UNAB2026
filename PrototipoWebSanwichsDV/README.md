@@ -79,4 +79,13 @@ En los siguientes arranques basta con tener MongoDB disponible y ejecutar `npm s
 
 La aplicación está preparada para demostración local. Los pagos y tarjetas utilizan el ambiente de pruebas de Transbank, y los comprobantes no tienen validez tributaria. El administrador configura las unidades disponibles por producto y sucursal desde el panel; los pedidos reservan esas unidades y las anulaciones o vencimientos liberan las reservas. La cobertura de delivery compara coordenadas dentro del radio del local.
 
-La [guía del backend](./backend/README.md) detalla la arquitectura, las cuentas de prueba, la configuración y las consideraciones de ejecución. La [guía de funciones](./soporte/documentacion/guia-operativa.md) reúne la documentación complementaria del proyecto.
+La [guía del backend](./backend/README.md) detalla la arquitectura y la ejecución. Los [contratos y la trazabilidad](./soporte/documentacion/contratos/README.md) describen operaciones y permisos. La [retroalimentación de la Evaluación 3](./soporte/documentacion/evaluacion-3-incidencias.txt) registra cambios y regresiones automatizadas.
+
+## Retroalimentación reciente
+
+- **Stock por sucursal:** el panel consulta y ajusta unidades por local. La tienda recibe las unidades disponibles del local seleccionado y bloquea aumentos y el paso al checkout si el carrito supera ese stock. El backend vuelve a validar las cantidades al cotizar y registrar el pedido. La regresión automatizada verifica `branchId`, stock distinto entre sucursales, persistencia del ajuste y rechazo de descuentos excesivos.
+- **Persistencia del carrito:** el carrito se conserva al pasar de la carta al checkout y al regresar. Los precios se vuelven a consultar desde el catálogo y el servidor sigue siendo la fuente de verdad para totales y disponibilidad.
+- **Historial y anulación:** el historial muestra pedidos del cliente autenticado, incluidos los entregados, y oculta los de otras cuentas. La anulación libera la reserva; los pedidos entregados no se pueden anular. En pagos de prueba, la solicitud de reembolso se registra como simulación y no se presenta como dinero devuelto.
+- **Pruebas:** `npm test` ejecuta la regresión automatizada de la interfaz del carrito, sucursales y persistencia, junto con controles de historial, permisos, anulación, checkout y servicios privados. La suite pasó **253/253 pruebas** en la revisión del 6 de diciembre de 2026. Usa bases temporales y proveedores controlados; no realiza cargos ni envía correos reales.
+
+El inventario se mantiene por sucursal en la base de datos. La regresión integrada comprueba las respuestas del servicio y los valores persistidos con datos de prueba.

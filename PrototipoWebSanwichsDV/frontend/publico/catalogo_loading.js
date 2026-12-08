@@ -27,6 +27,7 @@
         const card = document.createElement('div');
         card.className = 'card shadow-sm rounded-4 bloque_producto' + (drink ? ' h-100' : '') + (outOfStock ? ' is-out-of-stock' : '');
         card.dataset.productId = product.id;
+        if (Number.isSafeInteger(product.branchAvailableQuantity)) card.dataset.branchAvailableQuantity = String(product.branchAvailableQuantity);
         // Solo la estructura es fija. Los textos y rutas provienen de la API.
         card.innerHTML = `
             <div class="row g-0 h-100">

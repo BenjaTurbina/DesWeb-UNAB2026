@@ -39,6 +39,7 @@
 | query | scope | string enum | No | public (predeterminado) o admin. | público |
 | query | available | boolean como string | No | true/false; el catálogo público rechaza false. | público |
 | query | visible | boolean como string | No | true/false, solo scope=admin. | administrativo |
+| query | branchId | string ObjectId | No | Sucursal activa; en el catálogo público añade la disponibilidad de inventario para ese local. | público |
 | query | category | string enum | No | sandwiches/wraps/drinks. | público |
 | query | q | string | No | 1–100 caracteres; búsqueda literal en nombre/etiquetas. | público |
 | query | tags | string o array | No | Hasta 20 etiquetas únicas de 1–24 caracteres. | público |
@@ -51,6 +52,7 @@
 | data | array | Ver ejemplo JSON y reglas; los campos internos no forman parte del DTO. |
 
 - El catálogo público solo devuelve productos visibles y disponibles.
+- Cuando se envía branchId en la consulta pública, cada producto incluye branchAvailable y branchAvailableQuantity, calculados desde inventoryLevels de esa sucursal; la cantidad representa unidades no reservadas en el momento de la consulta.
 - scope=admin exige administrator u owner; agrega visible, displayOrder, image.id y fechas.
 
 ### Errores relevantes
@@ -68,7 +70,7 @@ method/url/headers describen el transporte; solo body, cuando existe, se envía 
 ```json
 {
   "method": "GET",
-  "url": "/api/v1/products?available=true&page=1&limit=20",
+  "url": "/api/v1/products?available=true&page=1&limit=20&branchId=000000000000000000000002",
   "headers": {
     "Accept": "application/json"
   }
@@ -94,7 +96,9 @@ HTTP **200**.
       "available": true,
       "image": {
         "url": "/media/00000000000000000000000a"
-      }
+      },
+      "branchAvailable": true,
+      "branchAvailableQuantity": 5
     }
   ],
   "meta": {

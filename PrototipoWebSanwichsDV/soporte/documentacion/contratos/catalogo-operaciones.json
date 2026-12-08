@@ -57,6 +57,14 @@
         },
         {
           "location": "query",
+          "name": "branchId",
+          "type": "string ObjectId",
+          "required": false,
+          "validation": "Sucursal activa; en el catálogo público añade la disponibilidad de inventario para ese local.",
+          "classification": "público"
+        },
+        {
+          "location": "query",
           "name": "category",
           "type": "string enum",
           "required": false,
@@ -83,10 +91,12 @@
       "query": {
         "available": "true",
         "page": "1",
-        "limit": "20"
+        "limit": "20",
+        "branchId": "000000000000000000000002"
       },
       "rules": [
         "El catálogo público solo devuelve productos visibles y disponibles.",
+        "Cuando se envía branchId en la consulta pública, cada producto incluye branchAvailable y branchAvailableQuantity, calculados desde inventoryLevels de esa sucursal; la cantidad representa unidades no reservadas en el momento de la consulta.",
         "scope=admin exige administrator u owner; agrega visible, displayOrder, image.id y fechas."
       ],
       "errors": [
@@ -116,7 +126,9 @@
           "available": true,
           "image": {
             "url": "/media/00000000000000000000000a"
-          }
+          },
+          "branchAvailable": true,
+          "branchAvailableQuantity": 5
         }
       ],
       "meta": {
@@ -180,6 +192,14 @@
         },
         {
           "location": "query",
+          "name": "branchId",
+          "type": "string ObjectId",
+          "required": false,
+          "validation": "Sucursal activa; en el catálogo público añade la disponibilidad de inventario para ese local.",
+          "classification": "público"
+        },
+        {
+          "location": "query",
           "name": "category",
           "type": "string enum",
           "required": false,
@@ -220,7 +240,7 @@
       ],
       "exampleRequest": {
         "method": "GET",
-        "url": "/api/v1/products?available=true&page=1&limit=20",
+        "url": "/api/v1/products?available=true&page=1&limit=20&branchId=000000000000000000000002",
         "headers": {
           "Accept": "application/json"
         }
@@ -241,7 +261,9 @@
               "available": true,
               "image": {
                 "url": "/media/00000000000000000000000a"
-              }
+              },
+              "branchAvailable": true,
+              "branchAvailableQuantity": 5
             }
           ],
           "meta": {

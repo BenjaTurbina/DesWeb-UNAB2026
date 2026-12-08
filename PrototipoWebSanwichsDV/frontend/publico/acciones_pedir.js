@@ -3,6 +3,48 @@ let carrito = Object.create(null);
 const escaparCarrito = texto => String(texto).replace(/[&<>"']/g, caracter => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caracter]);
 const NOMBRE_PROMO_2X1 = 'Promo 2x1: Churrasco Italiano';
 const claveCarrito = (productId, promotionId = '') => `${productId}:${promotionId}`;
+function unidadesEnCarrito(productId) {
+    return Object.values(carrito).reduce((total, item) => total + (item.productId === productId ? item.cantidad * (item.unitsPerItem || 1) : 0), 0);
+}
+
+function puedeAgregar(productId, unidades = 1) {
+    const card = [...document.querySelectorAll('[data-product-id]')].find(item => item.dataset.productId === productId);
+    const available = Number(card?.dataset.branchAvailableQuantity);
+    const inCart = unidadesEnCarrito(productId);
+    if (!Number.isSafeInteger(available)) return true;
+    if (inCart + unidades <= available) return true;
+    const status = document.getElementById('cartStockStatus');
+    if (status) {
+        const branch = window.SandwichCatalogContext?.selectedBranch?.name || 'la sucursal seleccionada';
+        status.textContent = `El stock de ${branch} tiene un máximo actual de ${available} ${available === 1 ? 'unidad' : 'unidades'} de este producto; tu carrito ya contiene ${inCart}. Reduce la cantidad para continuar.`;
+        status.hidden = false;
+    }
+    return false;
+}
+
+function limpiarAvisoStock() {
+    const status = document.getElementById('cartStockStatus');
+    if (status) { status.textContent = ''; status.hidden = true; }
+}
+
+function validarStockCarrito() {
+    for (const item of Object.values(carrito)) {
+        if (!item.productId) continue;
+        const card = [...document.querySelectorAll('[data-product-id]')].find(candidate => candidate.dataset.productId === item.productId);
+        const available = Number(card?.dataset.branchAvailableQuantity);
+        if (Number.isSafeInteger(available) && unidadesEnCarrito(item.productId) > available) {
+            const status = document.getElementById('cartStockStatus');
+            if (status) {
+                const branch = window.SandwichCatalogContext?.selectedBranch?.name || 'la sucursal seleccionada';
+                status.textContent = `Tu carrito supera el stock de ${branch}. Hay ${available} ${available === 1 ? 'unidad' : 'unidades'} disponibles de “${item.nombre}” y el carrito contiene ${unidadesEnCarrito(item.productId)}. Ajusta la cantidad para continuar.`;
+                status.hidden = false;
+            }
+            return false;
+        }
+    }
+    limpiarAvisoStock();
+    return true;
+}
 for (const item of window.SandwichCart?.read() || []) {
     const id = item.productId || item.name;
     carrito[claveCarrito(id, item.promotionId || '')] = {
@@ -76,6 +118,7 @@ function inicializarEventos() {
     if (btnIrPagar) {
         btnIrPagar.addEventListener('click', () => {
             actualizarPromo2x1();
+            if (!validarStockCarrito()) return;
             const items = Object.values(carrito).map(datos => ({
                 name: datos.nombre, price: datos.precio, quantity: datos.cantidad, image: datos.image || '',
                 productId: datos.productId, promotionId: datos.promotionId,
@@ -243,6 +286,7 @@ function inicializarBotonesCarrito() {
                 if (!carrito[clave]) return;
                 if (carrito[clave].cantidad > 1) {
                     carrito[clave].cantidad--;
+                    limpiarAvisoStock();
                     actualizarControlCantidad(this, carrito[clave].cantidad);
                     renderizarCarrito();
                 } else {
@@ -252,8 +296,10 @@ function inicializarBotonesCarrito() {
             }
             if (this.classList.contains('expandido') && !evento.target.closest('.btn-sumar')) return;
             if (!productId) return;
+            if (!puedeAgregar(productId)) return;
             if (!carrito[clave]) carrito[clave] = { nombre, precio: precioNumero, cantidad: 0, productId, image: boton.closest('.card')?.querySelector('img')?.getAttribute('src') || '' };
             carrito[clave].cantidad++;
+            limpiarAvisoStock();
             actualizarControlCantidad(this, carrito[clave].cantidad);
             renderizarCarrito();
         });
@@ -283,6 +329,7 @@ function actualizarCarritoDesdeCatalogo(productos) {
     }
     carrito = siguiente;
     renderizarCarrito();
+    validarStockCarrito();
     return cambios;
 }
 
@@ -302,12 +349,14 @@ function agregarPromo2x1() {
     if (!tarjeta) return;
     const precioPromo = Number(tarjeta.querySelector('p.fw-bold').textContent.replace(/\D/g, '')) * promocion.chargedUnits;
 
+    if (!puedeAgregar(promocion.productId, promocion.requiredUnits)) return;
     if (carrito[clave]) {
         carrito[clave].cantidad++;
     } else {
         carrito[clave] = { nombre: nombrePromo, precio: precioPromo, cantidad: 1, productId: promocion.productId, promotionId: promocion.id, unitsPerItem: promocion.requiredUnits, chargedUnits: promocion.chargedUnits };
     }
 
+    limpiarAvisoStock();
     renderizarCarrito();
 
     const elementoCarrito = document.getElementById('carritoOffcanvas');
@@ -398,7 +447,9 @@ function renderizarCarrito() {
         boton.addEventListener('click', function() {
             const nombre = this.getAttribute('data-clave');
             if (carrito[nombre]?.promotionId && !actualizarPromo2x1()) return;
+            if (carrito[nombre]?.productId && !puedeAgregar(carrito[nombre].productId, carrito[nombre].unitsPerItem || 1)) return;
             carrito[nombre].cantidad++;
+            limpiarAvisoStock();
             sincronizarBotonTarjeta(nombre, carrito[nombre].cantidad);
             renderizarCarrito();
         });
@@ -409,6 +460,7 @@ function renderizarCarrito() {
             const nombre = this.getAttribute('data-clave');
             if (carrito[nombre].cantidad > 1) {
                 carrito[nombre].cantidad--;
+                limpiarAvisoStock();
                 sincronizarBotonTarjeta(nombre, carrito[nombre].cantidad);
                 renderizarCarrito(); 
             } else {
@@ -430,6 +482,7 @@ function sincronizarBotonTarjeta(nombre, nuevaCantidad) {
 
 function eliminarDelCarrito(nombre) {
     delete carrito[nombre];
+    limpiarAvisoStock();
     sincronizarBotonTarjeta(nombre, 0);
     renderizarCarrito();
 }

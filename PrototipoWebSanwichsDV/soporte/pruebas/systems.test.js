@@ -76,6 +76,27 @@ test('M3: veintidós contratos, S09 separado y siete procesos privados distintos
   const users = await call('/api/v1/users', customer); assert.equal(users.status, 403);
 });
 
+test('M3: stock por sucursal se consulta, limita el catálogo y persiste ajustes aislados', async () => {
+  const productId = stableId('html:3'), recoleta = stableId('branch:recoleta'), providencia = stableId('branch:providencia');
+  await db.collection('inventoryLevels').updateOne({ _id: `${providencia}:${productId}` }, { $set: { productId, branchId: providencia, quantity: 0, reserved: 0 } }, { upsert: true });
+  const catalog = await call(`/api/v1/products?available=true&limit=100&branchId=${recoleta}`);
+  assert.equal(catalog.status, 200, JSON.stringify(catalog.body));
+  const recoletaItem = catalog.body.data.find(item => item.id === productId.toHexString());
+  assert.equal(recoletaItem.branchAvailable, true); assert.equal(recoletaItem.branchAvailableQuantity, 2);
+  const initial = await call(`/api/v1/inventory?branchId=${recoleta}`, admin);
+  assert.equal(initial.status, 200, JSON.stringify(initial.body));
+  assert.equal(initial.body.data.items.find(item => item.productId === productId.toHexString()).quantity, 2);
+  const adjusted = await call('/api/v1/inventory/adjustments', { ...admin, method: 'POST', body: { branchId: providencia.toHexString(), productId: productId.toHexString(), delta: 4 } });
+  assert.equal(adjusted.status, 200, JSON.stringify(adjusted.body)); assert.equal(adjusted.body.data.item.quantity, 4);
+  const otherBranch = await call(`/api/v1/products?available=true&limit=100&branchId=${providencia}`);
+  assert.equal(otherBranch.body.data.find(item => item.id === productId.toHexString()).branchAvailableQuantity, 4);
+  const unchanged = await db.collection('inventoryLevels').findOne({ _id: `${recoleta}:${productId}` });
+  assert.equal(unchanged.quantity, 2);
+  const excessive = await call('/api/v1/inventory/adjustments', { ...admin, method: 'POST', body: { branchId: providencia.toHexString(), productId: productId.toHexString(), delta: -5 } });
+  assert.equal(excessive.status, 409);
+  assert.equal((await db.collection('inventoryLevels').findOne({ _id: `${providencia}:${productId}` })).quantity, 4);
+});
+
 test('M3: transacción entre pedidos/inventario, pago, eventos, reporte y anulación sin duplicados', async () => {
   const quote = await call('/api/v1/order-quotes', { ...customer, method: 'POST', body: { items: [{ productId: stableId('html:3').toHexString(), quantity: 2 }], deliveryMethod: 'pickup', branchId: stableId('branch:recoleta').toHexString() } });
   assert.equal(quote.status, 200, JSON.stringify(quote.body));
@@ -208,10 +229,16 @@ test('M3: contexto de catálogo usa identificadores reales y la consulta de pedi
   const order = await db.collection('orders').findOne({});
   assert.equal((await call(`/api/v1/me/orders/${order._id}`, customer)).status, 200);
   const original = await db.collection('users').findOne({ role: 'client', email: 'client@example.test' });
+  const deliveredOrder = { _id: new ObjectId(), clientId: original._id, number: 'PED-HISTORIAL-ENTREGADO', status: 'delivered', receivedAt: new Date(), items: [], delivery: { method: 'pickup', branchId: stableId('branch:recoleta'), branchName: 'Recoleta', fee: 0 }, amounts: { subtotal: 0, discount: 0, deliveryFee: 0, total: 0, currency: 'CLP' } };
+  await db.collection('orders').insertOne(deliveredOrder);
+  const ownHistory = await call('/api/v1/me/orders', customer);
+  assert.equal(ownHistory.status, 200); assert.ok(ownHistory.body.data.some(item => item.id === deliveredOrder._id.toHexString() && item.status === 'delivered'));
   await db.collection('users').insertOne({ ...original, _id: new ObjectId(), email: 'other@example.test' });
   const other = await login('other');
   const response = await fetch(`${origin}/api/v1/me/orders/${order._id}`, { headers: { Cookie: other.cookie, 'X-User-Id': original._id.toHexString() } });
   assert.equal(response.status, 404);
+  const otherHistory = await call('/api/v1/me/orders', other);
+  assert.equal(otherHistory.status, 200); assert.ok(!otherHistory.body.data.some(item => item.id === deliveredOrder._id.toHexString()));
 });
 
 test('M3: caída del verificador de correo conserva registro pendiente y trabajo duradero', async () => {

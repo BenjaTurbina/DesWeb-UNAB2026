@@ -22,8 +22,9 @@ export default async function consultarCatalogo(ctx) {
     const levels = await ctx.db.collection('inventoryLevels').find({ _id: { $in: levelIds } }).toArray();
     const byId = new Map(levels.map(level => [level._id, level]));
     response.data = response.data.map(product => {
-      const level = byId.get(`${branch._id}:${product.id}`), branchAvailable = Boolean(level && level.quantity > 0);
-      return { ...product, available: product.available && branchAvailable, branchAvailable };
+      const level = byId.get(`${branch._id}:${product.id}`), branchAvailableQuantity = Math.max(0, level?.quantity ?? 0);
+      const branchAvailable = branchAvailableQuantity > 0;
+      return { ...product, available: product.available && branchAvailable, branchAvailable, branchAvailableQuantity };
     });
   }
   return result(response.data, 200, response.meta);

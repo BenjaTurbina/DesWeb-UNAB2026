@@ -154,12 +154,12 @@ La aprobación se comprueba desde el backend con el proveedor; cerrar la ventana
 
 Las capturas acompañan la guía para mostrar cómo se utilizan las operaciones del backend desde la aplicación y la terminal. La revisión de la arquitectura, las decisiones y los resultados completos se mantiene en el informe.
 
-Las imágenes están pendientes de incorporación. Se guardarán dentro de `backend/capturas/` y cada una llevará una explicación breve de la acción realizada. Para demostrar la relación entre las pantallas, conviene usar el mismo producto en las capturas del catálogo y el mismo pedido en las de pago, caja, comprobante y despacho.
+Las capturas disponibles están en `backend/capturas/`. Para demostrar la relación entre las pantallas, usa el mismo producto en las capturas del catálogo y el mismo pedido en las de pago, caja, comprobante y despacho. Las imágenes apoyan el recorrido visual; por sí solas no prueban persistencia ni autorización.
 
 | Captura | Qué debe verse | Acción que se explicará |
 |---|---|---|
 | `01-servicios.png` | Terminal con el inicio completado y el resultado de `npm run services:status`, ejecutado en otra terminal. | Inicio del backend y comprobación de los servicios internos. |
-| `02-correo-verificado.png` | Mensaje de la aplicación que confirma la verificación de una cuenta de cliente. | Activación de la cuenta después de ingresar el código recibido por correo. |
+| `02a-solicitud-codigo.png`, `02b-correo-codigo.png`, `02c-cuenta-creada.png` | Solicitud de código, correo de verificación y cuenta creada. | Activación de la cuenta después de ingresar el código recibido por correo. |
 | `03-producto-administracion.png` | Producto guardado en el panel de administración, con su nombre y precio visibles. | Creación o modificación de un producto desde una cuenta autorizada. |
 | `04-producto-tienda.png` | El mismo producto y precio en la página Pedir. | Consulta del catálogo guardado en la base de datos y publicación de los cambios. |
 | `05-pago-confirmado.png` | Regreso a SandwichDV después de pagar con una tarjeta ficticia, con el resultado aprobado visible. | Comprobación del pago de prueba desde el backend. |
@@ -171,11 +171,11 @@ Las capturas deben permitir leer los datos principales. Se pueden recortar u ocu
 
 ## Configuración y limitaciones
 
-El alcance del proyecto usa disponibilidad del producto, sin mostrar ni administrar cuántas unidades quedan por sucursal. La carga inicial no incluye cantidades y no se considera un inventario físico de los tres locales. El soporte de reservas y cantidades configuradas se conserva en el código, pero no demuestra existencias cuando no hay registros de inventario; no es necesario configurarlos para esta entrega.
+El inventario mantiene cantidades disponibles y reservas por sucursal. El administrador puede revisar y ajustar unidades desde el panel; la tienda muestra disponibilidad para el local elegido y limita el carrito a las unidades informadas. La cotización y el registro del pedido vuelven a comprobar el stock en el servidor, que es la validación autoritativa. `npm test` cubre los contratos de sucursal, el límite del carrito y la persistencia de los ajustes.
 
 Gmail requiere configurar la cuenta y su contraseña de aplicación para enviar correos. Geoapify requiere una clave y tiene un límite de consultas. La cobertura de delivery compara coordenadas dentro de un radio máximo de tres kilómetros; no calcula recorridos por calles ni tiempos de viaje. Webpay y las tarjetas utilizan el ambiente de integración de Transbank. Los comprobantes generados localmente son de prueba y no tienen validez tributaria.
 
-La recuperación automática de la preparación del pago está implementada para Webpay de integración. Usar otro proveedor requiere revisar su comportamiento y adaptar la conexión. Un pago cuyo resultado no se pudo comprobar puede requerir revisión manual. Anular o vencer un pedido no realiza un reembolso bancario.
+La recuperación automática de la preparación del pago está implementada para Webpay de integración. Usar otro proveedor requiere revisar su comportamiento y adaptar la conexión. Un pago cuyo resultado no se pudo comprobar conserva su estado para revisión del equipo. Anular o vencer un pedido no realiza un reembolso bancario.
 
 El entorno está pensado para desarrollo local. Publicarlo requiere HTTPS y revisar credenciales, certificados y respaldos. `.env` y `.local/` son privados y se excluyen de Git. `.local/` contiene MongoDB y claves de cifrado; no debe borrarse como una carpeta de pruebas.
 
